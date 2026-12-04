@@ -655,19 +655,22 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- SUB-HALAMAN 6: STOCK TAKE UNIT (REAL-TIME & PRINT MANUAL)           -->
+      <!-- SUB-HALAMAN 6: STOCK TAKE UNIT (REAL-TIME, SUMMARY & PRINT BA)      -->
       <!-- =================================================================== -->
       <section id="subpage-stocktake" class="subpage-section d-none">
-        <!-- HEADER FILTER & TOMBOL PRINT FORM MANUAL -->
+        <!-- HEADER FILTER & TOMBOL PRINT -->
         <div class="card-box mb-4 border-start border-info border-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
               <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check-fill me-2 text-info"></i>Form Stock Take Unit MHE (Real-Time & Manual Print)</h5>
-              <small class="text-muted">Pilih <strong>Gudang</strong> dan <strong>Jenis MHE</strong> untuk memunculkan daftar unit, cetak formulir fisik manual, atau lakukan stock take langsung secara real-time.</small>
+              <small class="text-muted">Pilih <strong>Gudang</strong> dan <strong>Jenis MHE</strong> untuk memunculkan daftar unit, cetak formulir fisik manual, atau cetak Berita Acara hasil stock take aktual.</small>
             </div>
             <div class="d-flex flex-wrap gap-2">
-              <button class="btn btn-outline-dark btn-sm fw-bold" onclick="openStockTakePrintModal()">
+              <button class="btn btn-outline-dark btn-sm fw-bold" onclick="openStockTakePrintModal('MANUAL')">
                 <i class="bi bi-printer me-1"></i>Print Form Manual
+              </button>
+              <button class="btn btn-success btn-sm fw-bold" onclick="openStockTakePrintModal('HASIL')">
+                <i class="bi bi-file-earmark-check-fill me-1"></i>Print Hasil Stock Take
               </button>
               <button class="btn btn-primary btn-sm fw-bold" id="btnSubmitStockTake" onclick="submitStockTakeBatch()">
                 <i class="bi bi-cloud-check me-1"></i>Simpan Hasil Stock Take
@@ -718,6 +721,33 @@
                 <small class="text-muted d-block fw-bold" style="font-size:0.72rem;">KONDISI NOT GOOD</small>
                 <span class="fs-5 fw-bold text-warning" id="stSummaryNg">0</span>
               </div>
+            </div>
+          </div>
+
+          <!-- TABEL SUMMARY HASIL STOCK TAKE PER JENIS MHE (LIVE) -->
+          <div class="mt-3 bg-white p-3 rounded border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small text-uppercase text-primary">
+                <i class="bi bi-pie-chart-fill me-1"></i>Summary Hasil Stock Take per Jenis MHE
+              </span>
+              <span class="badge bg-info-subtle text-dark border border-info" id="stSummaryAccuracyBadge">Akurasi Fisik: 100%</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered align-middle mb-0 text-center" style="font-size: 0.83rem;">
+                <thead class="table-light">
+                  <tr>
+                    <th class="text-start">Jenis MHE</th>
+                    <th>Qty Sistem</th>
+                    <th class="text-success">Fisik Available (✓)</th>
+                    <th class="text-danger">Unavailable / Selisih (✕)</th>
+                    <th class="text-primary">Kondisi Good</th>
+                    <th class="text-warning text-dark">Kondisi Not Good</th>
+                    <th>Akurasi (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="stTypeSummaryBody"></tbody>
+                <tfoot id="stTypeSummaryFoot" class="table-secondary fw-bold"></tfoot>
+              </table>
             </div>
           </div>
         </div>
@@ -964,7 +994,7 @@
     </div>
   </div>
 
-  <!-- MODAL PRINT (SURAT JALAN & FORM STOCK TAKE MANUAL) -->
+  <!-- MODAL PRINT (SURAT JALAN, FORM STOCK TAKE MANUAL & BERITA ACARA HASIL STOCK TAKE) -->
   <div class="modal fade" id="printModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
@@ -1037,22 +1067,74 @@
               </div>
             </div>
 
-            <!-- KONTEN PRINT FORM STOCK TAKE MANUAL -->
+            <!-- KONTEN PRINT FORM MANUAL & BERITA ACARA HASIL AKTUAL STOCK TAKE -->
             <div class="sj-box d-none" id="printStockTakeSection">
               <div class="d-flex justify-content-between align-items-center border-bottom border-2 border-dark pb-3 mb-3">
                 <div class="d-flex align-items-center gap-3">
                   <img src="logo-scg.png.svg" alt="SCG Barito Logistics" style="height: 46px; object-fit: contain;" onerror="this.style.display='none'">
                   <div>
-                    <h4 class="fw-bold mb-0">FORMULIR STOCK TAKE FISIK MHE</h4>
+                    <h4 class="fw-bold mb-0" id="stPrintMainTitle">FORMULIR STOCK TAKE FISIK MHE</h4>
                     <p class="mb-0 small fw-semibold">SCG BARITO LOGISTICS — INVENTORY & ASSET CONTROL</p>
                   </div>
                 </div>
-                <div class="text-end small">
-                  <div><strong>Gudang:</strong> <span id="stPrintWh">-</span></div>
-                  <div><strong>Jenis MHE:</strong> <span id="stPrintType">Semua Jenis</span></div>
-                  <div><strong>Tanggal Cetak:</strong> <span id="stPrintDate">-</span></div>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="text-end small">
+                    <div><strong>No. Dokumen:</strong> <span id="stPrintDocNo">-</span></div>
+                    <div><strong>Gudang:</strong> <span id="stPrintWh">-</span></div>
+                    <div><strong>Jenis MHE:</strong> <span id="stPrintType">Semua Jenis</span></div>
+                    <div><strong>Tanggal & Waktu:</strong> <span id="stPrintDate">-</span></div>
+                  </div>
+                  <div id="stPrintQrCode"></div>
                 </div>
               </div>
+
+              <!-- RINGKASAN & BREAKDOWN SUMMARY (MUNCUL SAAT PRINT HASIL AKTUAL) -->
+              <div id="stPrintSummaryBox" class="d-none mb-3">
+                <div class="fw-bold small text-uppercase mb-1">I. Ringkasan Eksekutif Hasil Stock Take</div>
+                <table class="table sj-table table-sm text-center small mb-3">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Total Unit Sistem</th>
+                      <th>Fisik Available (✓)</th>
+                      <th>Fisik Unavailable (✕)</th>
+                      <th>Kondisi Good</th>
+                      <th>Kondisi Not Good</th>
+                      <th>Tingkat Akurasi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="fw-bold">
+                      <td id="stRecapTotal">0</td>
+                      <td id="stRecapAvail">0</td>
+                      <td id="stRecapUnavail">0</td>
+                      <td id="stRecapGood">0</td>
+                      <td id="stRecapNg">0</td>
+                      <td id="stRecapAccuracy">100%</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="fw-bold small text-uppercase mb-1">II. Rekapitulasi per Jenis MHE</div>
+                <table class="table sj-table table-sm text-center small mb-2">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="text-start">Jenis MHE</th>
+                      <th>Sistem</th>
+                      <th>Available (✓)</th>
+                      <th>Unavailable (✕)</th>
+                      <th>Good</th>
+                      <th>Not Good</th>
+                      <th>Akurasi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stPrintTypeRecapBody"></tbody>
+                  <tfoot id="stPrintTypeRecapFoot" class="table-light fw-bold"></tfoot>
+                </table>
+
+                <div class="small border border-dark p-2 bg-light mb-3" id="stPrintConclusionText"></div>
+                <div class="fw-bold small text-uppercase mb-1">III. Rincian Pengecekan Fisik per ID Code Unit</div>
+              </div>
+
               <table class="table sj-table mb-4 small">
                 <thead>
                   <tr class="table-light text-center">
@@ -1068,6 +1150,7 @@
                 </thead>
                 <tbody id="stPrintTableBody"></tbody>
               </table>
+
               <div class="row text-center mt-4 pt-3 small sign-block">
                 <div class="col-4">
                   <p class="mb-5">Dilakukan Oleh (Checker),</p>
@@ -2269,7 +2352,7 @@
     }
 
     // =========================================================
-    // SUB-HALAMAN 6: STOCK TAKE UNIT (REAL-TIME & MANUAL PRINT)
+    // SUB-HALAMAN 6: STOCK TAKE UNIT (REAL-TIME, SUMMARY & PRINT BA)
     // =========================================================
     function getFilteredStockTakeUnits() {
       const wh = document.getElementById('stFilterWh').value;
@@ -2307,7 +2390,6 @@
         const isAvail = draft.statusFisik === 'Available';
         const isGood = draft.kondisi === 'Good';
 
-        // Tombol Adjustment / Hapus jika unit tidak ada di gudang (Unavailable)
         let adjColHtml = `<span class="text-muted small">-</span>`;
         if (!isAvail) {
           if (isAdmin) {
@@ -2400,21 +2482,95 @@
       renderStockTakeForm();
     }
 
-    function updateStockTakeSummary(units) {
-      let avail = 0, unavail = 0, ng = 0;
+    function buildStockTakeBreakdown(units) {
+      let avail = 0, unavail = 0, good = 0, ng = 0;
+      const byType = {};
+
       units.forEach(u => {
-        const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good' };
+        const d = stockTakeDraft[u.kode] || {
+          statusFisik: 'Available',
+          kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+          catatan: ''
+        };
+
+        if (!byType[u.jenis]) {
+          byType[u.jenis] = { jenis: u.jenis, sistem: 0, avail: 0, unavail: 0, good: 0, ng: 0 };
+        }
+        byType[u.jenis].sistem++;
+
         if (d.statusFisik === 'Available') {
           avail++;
-          if (d.kondisi === 'Not Good') ng++;
+          byType[u.jenis].avail++;
+          if (d.kondisi === 'Not Good') {
+            ng++;
+            byType[u.jenis].ng++;
+          } else {
+            good++;
+            byType[u.jenis].good++;
+          }
         } else {
           unavail++;
+          byType[u.jenis].unavail++;
         }
       });
-      document.getElementById('stSummaryTotal').innerText = units.length;
-      document.getElementById('stSummaryAvail').innerText = avail;
-      document.getElementById('stSummaryUnavail').innerText = unavail;
-      document.getElementById('stSummaryNg').innerText = ng;
+
+      const total = units.length;
+      const accuracyPct = total > 0 ? ((avail / total) * 100).toFixed(1).replace('.0', '') : '0';
+      return {
+        total,
+        avail,
+        unavail,
+        good,
+        ng,
+        accuracyPct,
+        typeList: Object.values(byType).sort((a, b) => a.jenis.localeCompare(b.jenis))
+      };
+    }
+
+    function updateStockTakeSummary(units) {
+      const stats = buildStockTakeBreakdown(units);
+
+      document.getElementById('stSummaryTotal').innerText = stats.total;
+      document.getElementById('stSummaryAvail').innerText = stats.avail;
+      document.getElementById('stSummaryUnavail').innerText = stats.unavail;
+      document.getElementById('stSummaryNg').innerText = stats.ng;
+      document.getElementById('stSummaryAccuracyBadge').innerText = `Akurasi Fisik: ${stats.accuracyPct}%`;
+
+      const tbody = document.getElementById('stTypeSummaryBody');
+      const tfoot = document.getElementById('stTypeSummaryFoot');
+
+      if (!stats.typeList.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-muted py-2">Tidak ada data unit.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = stats.typeList.map(t => {
+        const acc = t.sistem > 0 ? ((t.avail / t.sistem) * 100).toFixed(1).replace('.0', '') : '0';
+        return `
+          <tr>
+            <td class="text-start fw-semibold">${t.jenis}</td>
+            <td class="fw-bold">${t.sistem}</td>
+            <td class="text-success fw-bold">${t.avail}</td>
+            <td class="${t.unavail > 0 ? 'text-danger fw-bold' : 'text-muted'}">${t.unavail}</td>
+            <td class="text-primary fw-bold">${t.good}</td>
+            <td class="${t.ng > 0 ? 'text-warning-emphasis fw-bold' : 'text-muted'}">${t.ng}</td>
+            <td class="fw-bold">${acc}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="text-start">TOTAL KESELURUHAN</td>
+          <td>${stats.total}</td>
+          <td class="text-success">${stats.avail}</td>
+          <td class="${stats.unavail > 0 ? 'text-danger' : ''}">${stats.unavail}</td>
+          <td class="text-primary">${stats.good}</td>
+          <td>${stats.ng}</td>
+          <td>${stats.accuracyPct}%</td>
+        </tr>
+      `;
     }
 
     async function submitStockTakeBatch() {
@@ -2430,6 +2586,9 @@
       const btn = document.getElementById('btnSubmitStockTake');
       btn.disabled = true;
       btn.innerText = 'Menyimpan Stock Take...';
+
+      const now = new Date();
+      const docNo = `ST-${wh.replace(/\s+/g, '')}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
 
       const items = units.map(u => {
         const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
@@ -2452,6 +2611,7 @@
             action: 'stock_take',
             authUser: currentUser.username,
             authPass: currentUser.pass,
+            docNo: docNo,
             items: items
           })
         });
@@ -2465,7 +2625,6 @@
       }
     }
 
-    // Penghapusan unit dari hasil Stock Take (Hanya ADMIN & Otomatis tercatat di Adjustment_MHE)
     async function deleteUnitFromStockTake(unit) {
       if (currentUser.role !== 'ADMIN') {
         alert('Hanya ADMIN yang dapat menghapus unit dari Master.');
@@ -2534,38 +2693,132 @@
       }).join('');
     }
 
-    // Print Form Stock Take Manual (Otomatis menyesuaikan Gudang & Jenis MHE yang dipilih)
-    function openStockTakePrintModal() {
+    // Print Form Stock Take Manual & Berita Acara Hasil Stock Take Aktual
+    function openStockTakePrintModal(mode = 'MANUAL') {
       const units = getFilteredStockTakeUnits();
       const wh = document.getElementById('stFilterWh').value || '-';
       const type = document.getElementById('stFilterType').value || 'Semua Jenis MHE';
+      const isResult = (mode === 'HASIL');
 
-      document.getElementById('printModalTitle').innerText = `Print Form Stock Take Manual — ${wh}`;
+      const now = new Date();
+      const docCode = `ST-${wh.replace(/\s+/g, '')}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const dateStr = now.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+
+      document.getElementById('printModalTitle').innerText = isResult
+        ? `Cetak Berita Acara Hasil Stock Take — ${wh}`
+        : `Print Form Stock Take Manual — ${wh}`;
+
+      document.getElementById('stPrintMainTitle').innerText = isResult
+        ? 'BERITA ACARA HASIL STOCK TAKE FISIK MHE'
+        : 'FORMULIR STOCK TAKE FISIK MHE (MANUAL)';
+
       document.getElementById('printSjSection').classList.add('d-none');
       document.getElementById('printStockTakeSection').classList.remove('d-none');
 
+      document.getElementById('stPrintDocNo').innerText = docCode;
       document.getElementById('stPrintWh').innerText = wh;
       document.getElementById('stPrintType').innerText = type;
-      document.getElementById('stPrintDate').innerText = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+      document.getElementById('stPrintDate').innerText = dateStr;
       document.getElementById('stPrintPic').innerText = `( ${currentUser ? currentUser.nama : '......................'} )`;
 
+      const stats = buildStockTakeBreakdown(units);
       const tbody = document.getElementById('stPrintTableBody');
+
       if (!units.length) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3">Tidak ada unit pada filter ini.</td></tr>';
       } else {
-        tbody.innerHTML = units.map((u, idx) => `
-          <tr>
-            <td class="text-center">${idx + 1}</td>
-            <td class="fw-bold">${u.kode}</td>
-            <td>${u.jenis}</td>
-            <td class="text-center fs-6">&#9744;</td>
-            <td class="text-center fs-6">&#9744;</td>
-            <td class="text-center fs-6">&#9744;</td>
-            <td class="text-center fs-6">&#9744;</td>
-            <td></td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = units.map((u, idx) => {
+          const d = stockTakeDraft[u.kode] || {
+            statusFisik: 'Available',
+            kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+            catatan: ''
+          };
+
+          if (!isResult) {
+            return `
+              <tr>
+                <td class="text-center">${idx + 1}</td>
+                <td class="fw-bold">${u.kode}</td>
+                <td>${u.jenis}</td>
+                <td class="text-center fs-6">&#9744;</td>
+                <td class="text-center fs-6">&#9744;</td>
+                <td class="text-center fs-6">&#9744;</td>
+                <td class="text-center fs-6">&#9744;</td>
+                <td></td>
+              </tr>
+            `;
+          }
+
+          const isAvail = d.statusFisik === 'Available';
+          const isGood = isAvail && d.kondisi === 'Good';
+          const isNg = isAvail && d.kondisi === 'Not Good';
+          const noteText = d.catatan || (isAvail ? 'Sesuai fisik' : 'Tidak ditemukan di gudang');
+
+          return `
+            <tr style="${!isAvail ? 'background-color:#f8fafc;' : ''}">
+              <td class="text-center">${idx + 1}</td>
+              <td class="fw-bold">${u.kode}</td>
+              <td>${u.jenis}</td>
+              <td class="text-center fw-bold fs-6">${isAvail ? '&#9745;' : '&#9744;'}</td>
+              <td class="text-center fw-bold fs-6">${!isAvail ? '&#9745;' : '&#9744;'}</td>
+              <td class="text-center fw-bold fs-6">${isGood ? '&#9745;' : '&#9744;'}</td>
+              <td class="text-center fw-bold fs-6">${isNg ? '&#9745;' : '&#9744;'}</td>
+              <td>${noteText}</td>
+            </tr>
+          `;
+        }).join('');
       }
+
+      const summaryBox = document.getElementById('stPrintSummaryBox');
+      if (isResult && units.length > 0) {
+        summaryBox.classList.remove('d-none');
+        document.getElementById('stRecapTotal').innerText = `${stats.total} Unit`;
+        document.getElementById('stRecapAvail').innerText = `${stats.avail} Unit`;
+        document.getElementById('stRecapUnavail').innerText = `${stats.unavail} Unit`;
+        document.getElementById('stRecapGood').innerText = `${stats.good} Unit`;
+        document.getElementById('stRecapNg').innerText = `${stats.ng} Unit`;
+        document.getElementById('stRecapAccuracy').innerText = `${stats.accuracyPct}%`;
+
+        document.getElementById('stPrintTypeRecapBody').innerHTML = stats.typeList.map(t => {
+          const acc = t.sistem > 0 ? ((t.avail / t.sistem) * 100).toFixed(1).replace('.0', '') : '0';
+          return `
+            <tr>
+              <td class="text-start fw-semibold">${t.jenis}</td>
+              <td>${t.sistem}</td>
+              <td class="fw-bold">${t.avail}</td>
+              <td class="fw-bold">${t.unavail}</td>
+              <td>${t.good}</td>
+              <td>${t.ng}</td>
+              <td class="fw-bold">${acc}%</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('stPrintTypeRecapFoot').innerHTML = `
+          <tr>
+            <td class="text-start">TOTAL KESELURUHAN</td>
+            <td>${stats.total}</td>
+            <td>${stats.avail}</td>
+            <td>${stats.unavail}</td>
+            <td>${stats.good}</td>
+            <td>${stats.ng}</td>
+            <td>${stats.accuracyPct}%</td>
+          </tr>
+        `;
+
+        document.getElementById('stPrintConclusionText').innerHTML =
+          `<strong>Kesimpulan Audit Fisik:</strong> Dari total <strong>${stats.total} unit</strong> tercatat pada sistem di gudang <strong>${wh}</strong>, ditemukan fisik aktual sebanyak <strong>${stats.avail} unit Available</strong> (${stats.good} Good, ${stats.ng} Not Good) dan selisih <strong>${stats.unavail} unit Unavailable</strong> dengan tingkat akurasi stok <strong>${stats.accuracyPct}%</strong>.`;
+      } else {
+        summaryBox.classList.add('d-none');
+      }
+
+      const qrContainer = document.getElementById('stPrintQrCode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: `${docCode}|WH:${wh}|Total:${stats.total}|Avail:${stats.avail}|Unavail:${stats.unavail}|Acc:${stats.accuracyPct}%|PIC:${currentUser ? currentUser.nama : '-'}`,
+        width: 60,
+        height: 60
+      });
 
       printModalObj.show();
     }
