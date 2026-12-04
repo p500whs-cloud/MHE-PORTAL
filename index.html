@@ -15,13 +15,18 @@
     .login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
     .login-card { width: 100%; max-width: 400px; border-radius: 16px; border: none; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
     .navbar { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-bottom: 3px solid #f59e0b; }
-    .search-toolbar { background: #ffffff; border-bottom: 1px solid #cbd5e1; box-shadow: 0 4px 12px rgba(15,23,42,0.04); }
+    .subnav-bar { background: #ffffff; border-bottom: 1px solid #cbd5e1; box-shadow: 0 4px 12px rgba(15,23,42,0.04); }
+    .subpage-btn { border: none; background: transparent; color: #475569; font-weight: 600; font-size: 0.9rem; padding: 12px 18px; border-bottom: 3px solid transparent; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .subpage-btn:hover { color: #0f172a; background-color: #f8fafc; }
+    .subpage-btn.active { color: #0f172a; border-bottom-color: #f59e0b; background-color: #fffbeb; }
     .kpi-card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(15,23,42,0.05); transition: transform 0.15s; background: #fff; }
     .kpi-card:hover { transform: translateY(-2px); }
     .card-box { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(15,23,42,0.05); border: 1px solid #e2e8f0; }
     .section-title { font-size: 0.95rem; font-weight: 700; color: #0f172a; letter-spacing: 0.2px; }
     .badge-kirim { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
     .badge-terima { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .badge-repair { background-color: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+    .badge-ng { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
     .matrix-table th { font-size: 0.78rem; text-transform: uppercase; background-color: #f8fafc; white-space: nowrap; }
     .matrix-table td { font-size: 0.85rem; }
     .wh-link { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -30,8 +35,6 @@
     .avail-badge { display: inline-flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; transition: all 0.15s; }
     .avail-badge:hover { border-color: #2563eb; background: #eff6ff; }
     .unit-lookup-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 290px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.15); }
-    .nav-pills .nav-link { color: #475569; font-weight: 600; border-radius: 10px; padding: 9px 18px; }
-    .nav-pills .nav-link.active { background-color: #0f172a; color: #fff; }
 
     @media print {
       body * { visibility: hidden; }
@@ -82,62 +85,63 @@
     <nav class="navbar navbar-dark shadow-sm no-print py-2.5 sticky-top">
       <div class="container-fluid px-4">
         <div class="d-flex align-items-center gap-3">
-          <span class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0">
+          <span class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0" style="cursor:pointer;" onclick="navigateSubpage('dashboard')">
             <img src="logo-scg.png.svg" alt="SCG Barito Logistics" class="bg-white rounded px-2 py-1" style="height: 36px; object-fit: contain;" onerror="this.style.display='none'">
-            <span>MHE CONTROL & SURAT JALAN</span>
+            <span>MHE CONTROL PORTAL</span>
           </span>
-          <span class="badge bg-dark border border-secondary text-light d-none d-md-inline" id="liveClock"></span>
+          <span class="badge bg-dark border border-secondary text-light d-none d-lg-inline" id="liveClock"></span>
         </div>
+
+        <!-- Quick Search Unit di Navbar -->
+        <div class="position-relative d-none d-md-block" style="width: 300px;">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-warning text-dark border-warning fw-bold"><i class="bi bi-search"></i></span>
+            <input type="text" id="globalUnitSearch" class="form-control border-warning" placeholder="Cari cepat ID Unit (misal: RLP-158)..." onkeyup="handleGlobalUnitSearch()" onfocus="handleGlobalUnitSearch()">
+          </div>
+          <div id="unitSearchResults" class="unit-lookup-dropdown d-none mt-1 p-2"></div>
+        </div>
+
         <div class="d-flex align-items-center gap-2">
-          <span class="badge bg-secondary me-1 py-2 px-3" id="userBadge"><i class="bi bi-person-circle me-1"></i>User</span>
+          <span class="badge bg-secondary py-2 px-3" id="userBadge"><i class="bi bi-person-circle me-1"></i>User</span>
           <button class="btn btn-outline-light btn-sm" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
-          <button class="btn btn-success btn-sm" id="btnExport" onclick="exportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</button>
-          <button class="btn btn-warning btn-sm fw-bold" onclick="openFormModal()"><i class="bi bi-plus-lg me-1"></i>Input SJMHE</button>
+          <button class="btn btn-success btn-sm" id="btnExport" onclick="exportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+          <button class="btn btn-warning btn-sm fw-bold" onclick="openFormModal('Pengiriman')"><i class="bi bi-plus-lg me-1"></i>Input SJMHE</button>
           <button class="btn btn-outline-danger btn-sm" onclick="handleLogout()" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
         </div>
       </div>
     </nav>
 
-    <!-- TOOLBAR PENCARIAN UNIT & GUDANG -->
-    <div class="search-toolbar py-2.5 px-4 no-print">
-      <div class="container-fluid px-0">
-        <div class="row g-2 align-items-center">
-          <!-- Searching Unit -->
-          <div class="col-md-5 position-relative">
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-primary text-white border-primary fw-semibold">
-                <i class="bi bi-upc-scan me-1"></i>Searching Unit
-              </span>
-              <input type="text" id="globalUnitSearch" class="form-control border-primary" placeholder="Ketik ID Unit (misal: RLP-158, BYD, Zebra) untuk cek lokasi..." onkeyup="handleGlobalUnitSearch()" onfocus="handleGlobalUnitSearch()">
-              <button class="btn btn-outline-secondary" type="button" onclick="clearUnitSearch()" title="Reset"><i class="bi bi-x-lg"></i></button>
-            </div>
-            <!-- Hasil Dropdown Pencarian Unit -->
-            <div id="unitSearchResults" class="unit-lookup-dropdown d-none mt-1 p-2"></div>
-          </div>
-
-          <!-- Searching Gudang -->
-          <div class="col-md-4">
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-dark text-warning border-dark fw-semibold">
-                <i class="bi bi-building me-1"></i>Searching Gudang
-              </span>
-              <select id="globalWarehouseSelect" class="form-select border-dark fw-semibold" onchange="onGlobalWarehouseChange()">
-                <option value="">-- Pilih Gudang untuk Buka Detail --</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Tombol Buka Slide Bar Summary Gudang -->
-          <div class="col-md-3 text-md-end">
-            <button class="btn btn-primary btn-sm w-100 w-md-auto fw-bold" onclick="openWarehouseSidebar()">
-              <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Summary & Unit per Gudang
-            </button>
-          </div>
+    <!-- NAVIGASI 5 SUB-HALAMAN -->
+    <div class="subnav-bar no-print sticky-top" style="top: 56px; z-index: 1010;">
+      <div class="container-fluid px-4">
+        <div class="d-flex overflow-auto gap-1">
+          <button class="subpage-btn active" id="nav-dashboard" onclick="navigateSubpage('dashboard')">
+            <i class="bi bi-speedometer2 text-primary"></i>
+            <span>1. Dashboard Informatif</span>
+          </button>
+          <button class="subpage-btn" id="nav-master" onclick="navigateSubpage('master')">
+            <i class="bi bi-database-fill-gear" style="color:#4f46e5;"></i>
+            <span>2. Master MHE</span>
+          </button>
+          <button class="subpage-btn" id="nav-condition" onclick="navigateSubpage('condition')">
+            <i class="bi bi-wrench-adjustable-circle text-danger"></i>
+            <span>3. Update Condition & Repair</span>
+            <span class="badge bg-danger rounded-pill" id="navRepairBadge">0</span>
+          </button>
+          <button class="subpage-btn" id="nav-transfer" onclick="navigateSubpage('transfer')">
+            <i class="bi bi-arrow-left-right text-success"></i>
+            <span>4. Transfer Unit MHE</span>
+            <span class="badge bg-warning text-dark rounded-pill" id="navTransitBadge">0</span>
+          </button>
+          <button class="subpage-btn" id="nav-adjustment" onclick="navigateSubpage('adjustment')">
+            <i class="bi bi-sliders text-warning"></i>
+            <span>5. Adjustment Unit</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- SLIDE-OVER SIDEBAR: SUMMARY & AVAILABLE UNIT PER GUDANG -->
+    <!-- SLIDE-OVER SIDEBAR: DETAIL UNIT PER GUDANG -->
     <div class="offcanvas offcanvas-end no-print" tabindex="-1" id="warehouseSidebar" style="width: 480px; max-width: 95vw;">
       <div class="offcanvas-header bg-dark text-white border-bottom border-warning border-3">
         <div>
@@ -151,7 +155,6 @@
           <label class="form-label fw-bold small text-muted mb-1">PILIH LOKASI GUDANG</label>
           <select id="sidebarWarehouseSelect" class="form-select fw-bold border-primary" onchange="renderSidebarContent()"></select>
         </div>
-
         <div class="row g-2 mb-3">
           <div class="col-4">
             <div class="bg-white p-2.5 rounded border text-center">
@@ -167,298 +170,365 @@
           </div>
           <div class="col-4">
             <div class="bg-white p-2.5 rounded border text-center">
-              <small class="text-muted d-block" style="font-size:0.7rem;">JENIS MHE</small>
-              <span class="fs-5 fw-bold text-primary" id="sbTypeCount">0</span>
+              <small class="text-muted d-block" style="font-size:0.7rem;">IN REPAIR</small>
+              <span class="fs-5 fw-bold text-danger" id="sbRepairCount">0</span>
             </div>
           </div>
         </div>
-
         <div class="card border-0 shadow-sm p-3 mb-3">
           <h6 class="fw-bold small text-uppercase text-primary mb-2"><i class="bi bi-list-check me-1"></i>Rekap Stok per Jenis MHE</h6>
           <div class="table-responsive" style="max-height: 180px;">
             <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.83rem;">
               <thead class="table-light">
-                <tr><th>Jenis MHE</th><th class="text-center">Standby</th><th class="text-center">Transit</th></tr>
+                <tr><th>Jenis MHE</th><th class="text-center">Standby</th><th class="text-center">Transit</th><th class="text-center">Repair</th></tr>
               </thead>
               <tbody id="sbCategoryBody"></tbody>
             </table>
           </div>
         </div>
-
         <div class="card border-0 shadow-sm p-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h6 class="fw-bold small text-uppercase text-success mb-0"><i class="bi bi-check-circle-fill me-1"></i>ID Code Unit Available</h6>
             <span class="badge bg-success-subtle text-success border border-success-subtle" id="sbAvailBadge">0 unit</span>
           </div>
-          <div class="row g-2 mb-2">
-            <div class="col-6">
-              <select id="sbFilterType" class="form-select form-select-sm" onchange="renderSidebarUnits()">
-                <option value="">Semua Jenis</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <input type="text" id="sbSearchCode" class="form-control form-control-sm" placeholder="Cari ID Unit..." onkeyup="renderSidebarUnits()">
-            </div>
-          </div>
-          <div id="sbUnitListContainer" class="d-flex flex-column gap-1.5" style="max-height: 310px; overflow-y: auto;"></div>
+          <input type="text" id="sbSearchCode" class="form-control form-control-sm mb-2" placeholder="Cari ID Unit..." onkeyup="renderSidebarUnits()">
+          <div id="sbUnitListContainer" class="d-flex flex-column gap-1.5" style="max-height: 300px; overflow-y: auto;"></div>
         </div>
       </div>
     </div>
 
-    <!-- KONTEN UTAMA -->
+    <!-- CONTAINER UTAMA SUB-HALAMAN -->
     <div class="container-fluid px-4 py-4 no-print">
-      <!-- NAVIGASI TAB UTAMA -->
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <ul class="nav nav-pills bg-white p-1.5 rounded-3 shadow-sm border" id="mainTabs" role="tablist">
-          <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="tab-dashboard-btn" data-bs-toggle="pill" data-bs-target="#tab-dashboard" type="button" role="tab">
-              <i class="bi bi-speedometer2 me-2"></i>Dashboard & Log Mutasi
-            </button>
-          </li>
-          <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-stocktake-btn" data-bs-toggle="pill" data-bs-target="#tab-stocktake" type="button" role="tab" onclick="renderStockTakeTable()">
-              <i class="bi bi-clipboard-check me-2"></i>Stock Take per Gudang
-            </button>
-          </li>
-          <li class="nav-item" role="presentation" id="navItemAdjustment">
-            <button class="nav-link" id="tab-adjustment-btn" data-bs-toggle="pill" data-bs-target="#tab-adjustment" type="button" role="tab" onclick="renderAdjustmentView()">
-              <i class="bi bi-sliders me-2"></i>Adjustment & Master Unit
-            </button>
-          </li>
-        </ul>
-      </div>
 
-      <div class="tab-content">
-        <!-- ========================================================= -->
-        <!-- TAB 1: DASHBOARD EXECUTIVE & LOG MUTASI                   -->
-        <!-- ========================================================= -->
-        <div class="tab-pane fade show active" id="tab-dashboard" role="tabpanel">
-          <!-- 6 KARTU KPI EXECUTIVE -->
-          <div class="row g-3 mb-4">
-            <div class="col-6 col-md-4 col-xl-2">
-              <div class="card kpi-card p-3 border-start border-primary border-4 h-100">
-                <small class="text-muted fw-bold" style="font-size:0.72rem;">TOTAL OPENING STOCK</small>
-                <h3 class="mb-0 mt-1 fw-bold text-primary" id="kpiMaster">-</h3>
-                <small class="text-muted" style="font-size:0.75rem;">Total aset terdaftar</small>
-              </div>
+      <!-- =================================================================== -->
+      <!-- SUB-HALAMAN 1: DASHBOARD INFORMATIF                                 -->
+      <!-- =================================================================== -->
+      <section id="subpage-dashboard" class="subpage-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <h5 class="fw-bold mb-0">Dashboard Informatif & Ringkasan Aset MHE</h5>
+            <small class="text-muted">Monitoring distribusi stok real-time, unit in-transit, dan status Unit in Repair</small>
+          </div>
+          <button class="btn btn-primary btn-sm fw-bold" onclick="openWarehouseSidebar()">
+            <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Detail Unit per Gudang
+          </button>
+        </div>
+
+        <!-- 6 KARTU KPI -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="card kpi-card p-3 border-start border-primary border-4 h-100">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">TOTAL MASTER MHE</small>
+              <h3 class="mb-0 mt-1 fw-bold text-primary" id="kpiMaster">-</h3>
+              <small class="text-muted" style="font-size:0.75rem;">Total unit terdaftar</small>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-              <div class="card kpi-card p-3 border-start border-success border-4 h-100">
-                <small class="text-muted fw-bold" style="font-size:0.72rem;">STANDBY DI GUDANG</small>
-                <h3 class="mb-0 mt-1 fw-bold text-success" id="kpiStandby">-</h3>
-                <small class="text-muted" style="font-size:0.75rem;">Tersedia untuk mutasi</small>
-              </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="card kpi-card p-3 border-start border-success border-4 h-100">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">STANDBY (GOOD)</small>
+              <h3 class="mb-0 mt-1 fw-bold text-success" id="kpiStandby">-</h3>
+              <small class="text-muted" style="font-size:0.75rem;">Siap operasional</small>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-              <div class="card kpi-card p-3 border-start border-warning border-4 h-100">
-                <small class="text-muted fw-bold" style="font-size:0.72rem;">IN-TRANSIT (OPEN)</small>
-                <h3 class="mb-0 mt-1 fw-bold text-warning" id="kpiTransit">-</h3>
-                <small class="text-muted" style="font-size:0.75rem;">Unit belum diterima</small>
-              </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="card kpi-card p-3 border-start border-warning border-4 h-100">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">IN-TRANSIT (OPEN)</small>
+              <h3 class="mb-0 mt-1 fw-bold text-warning" id="kpiTransit">-</h3>
+              <small class="text-muted" style="font-size:0.75rem;">Dalam pengiriman</small>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-              <div class="card kpi-card p-3 border-start border-4 h-100" style="border-left-color:#0d9488 !important;">
-                <small class="text-muted fw-bold" style="font-size:0.72rem;">SJMHE SELESAI</small>
-                <h3 class="mb-0 mt-1 fw-bold" style="color:#0d9488;" id="kpiCompleted">-</h3>
-                <small class="text-muted" style="font-size:0.75rem;">Kirim & terima cocok</small>
-              </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="card kpi-card p-3 border-start border-4 h-100" style="border-left-color:#ea580c !important; cursor:pointer;" onclick="navigateSubpage('condition')">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">UNIT IN REPAIR</small>
+              <h3 class="mb-0 mt-1 fw-bold" style="color:#ea580c;" id="kpiInRepair">0</h3>
+              <small class="text-muted" style="font-size:0.75rem;">Sedang perbaikan &rarr;</small>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-              <div class="card kpi-card p-3 border-start border-info border-4 h-100">
-                <small class="text-muted fw-bold" style="font-size:0.72rem;">DOKUMEN PDF LENGKAP</small>
-                <h3 class="mb-0 mt-1 fw-bold text-info" id="kpiPdfRate">-</h3>
-                <small class="text-muted" id="kpiPdfSub" style="font-size:0.75rem;">0 dari 0 transaksi</small>
-              </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="card kpi-card p-3 border-start border-danger border-4 h-100" style="cursor:pointer;" onclick="navigateSubpage('condition')">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">NOT GOOD (PENDING)</small>
+              <h3 class="mb-0 mt-1 fw-bold text-danger" id="kpiNotGood">0</h3>
+              <small class="text-muted" style="font-size:0.75rem;">Perlu klik Repair &rarr;</small>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-              <div class="card kpi-card p-3 border-start border-danger border-4 h-100">
-                <small class="text-muted fw-bold" style="font-size:0.72rem;">PENDING DOKUMEN PDF</small>
-                <h3 class="mb-0 mt-1 fw-bold text-danger" id="kpiMissingPdf">-</h3>
-                <small class="text-muted" style="font-size:0.75rem;">SJMHE tanpa file PDF</small>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="card kpi-card p-3 border-start border-info border-4 h-100">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">DOKUMEN PDF LENGKAP</small>
+              <h3 class="mb-0 mt-1 fw-bold text-info" id="kpiPdfRate">-</h3>
+              <small class="text-muted" id="kpiPdfSub" style="font-size:0.75rem;">0 dari 0 SJMHE</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRAFIK & SUMMARY UNIT IN REPAIR -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-5">
+            <div class="card-box h-100">
+              <span class="section-title d-block mb-3"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Distribusi Stok Standby per Gudang</span>
+              <canvas id="warehouseChart" height="175"></canvas>
+            </div>
+          </div>
+          <div class="col-lg-3">
+            <div class="card-box h-100">
+              <span class="section-title d-block mb-3"><i class="bi bi-pie-chart-fill me-2 text-success"></i>Proporsi Jenis MHE</span>
+              <canvas id="categoryChart" height="175"></canvas>
+            </div>
+          </div>
+          <!-- SUMMARY DASHBOARD: UNIT IN REPAIR -->
+          <div class="col-lg-4">
+            <div class="card-box h-100 border-warning">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="section-title" style="color:#c2410c;"><i class="bi bi-tools me-2"></i>Summary Unit in Repair</span>
+                <span class="badge badge-repair fw-bold" id="dashRepairBadge">0 Unit</span>
+              </div>
+              <p class="text-muted small mb-2">Daftar unit MHE yang sedang dalam proses perbaikan:</p>
+              <div class="table-responsive" style="max-height: 225px;">
+                <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.82rem;">
+                  <thead class="table-light">
+                    <tr><th>ID Unit</th><th>Jenis & Lokasi</th><th>Keterangan</th><th>Aksi</th></tr>
+                  </thead>
+                  <tbody id="dashInRepairBody"></tbody>
+                </table>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- GRAFIK & ALERT IN-TRANSIT -->
-          <div class="row g-4 mb-4">
-            <div class="col-lg-5">
-              <div class="card-box h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                  <span class="section-title"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Distribusi Stok per Gudang (Real-Time)</span>
-                </div>
-                <canvas id="warehouseChart" height="170"></canvas>
-              </div>
+        <!-- SUMMARY MATRIX STOK MHE PER GUDANG -->
+        <div class="card-box">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <span class="section-title"><i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i>SUMMARY MATRIX STOK MHE PER GUDANG (REAL-TIME)</span>
+              <p class="text-muted small mb-0">Klik nama gudang pada header kolom untuk membuka rincian ID unit.</p>
             </div>
-            <div class="col-lg-3">
-              <div class="card-box h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                  <span class="section-title"><i class="bi bi-pie-chart-fill me-2 text-success"></i>Proporsi Kategori MHE</span>
-                </div>
-                <canvas id="categoryChart" height="170"></canvas>
-              </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">Live Sync Spreadsheet</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0 matrix-table">
+              <thead id="matrixHead"></thead>
+              <tbody id="matrixBody"></tbody>
+              <tfoot id="matrixFoot" class="table-dark fw-bold"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SUB-HALAMAN 2: MASTER MHE                                           -->
+      <!-- =================================================================== -->
+      <section id="subpage-master" class="subpage-section d-none">
+        <div class="card-box">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-database-fill-gear me-2 text-primary"></i>Database Master MHE</h5>
+              <small class="text-muted">Seluruh daftar aset MHE, lokasi gudang terkini, dan status kondisi unit</small>
             </div>
-            <div class="col-lg-4">
-              <div class="card-box h-100 border-warning">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="section-title text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Monitoring In-Transit (Belum Diterima)</span>
-                  <span class="badge bg-warning text-dark" id="badgeOpenCount">0 Open</span>
-                </div>
-                <p class="text-muted small mb-2">Klik <strong>Terima</strong> untuk konfirmasi penerimaan & upload PDF Penerimaan:</p>
-                <div class="table-responsive" style="max-height: 225px;">
-                  <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.82rem;">
-                    <thead class="table-light">
-                      <tr><th>No. SJMHE</th><th>Rute</th><th>Unit</th><th>Aksi</th></tr>
-                    </thead>
-                    <tbody id="openTransitBody"></tbody>
-                  </table>
-                </div>
-              </div>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="masterFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
+                <option value="">Semua Gudang</option>
+              </select>
+              <select id="masterFilterType" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
+                <option value="">Semua Jenis MHE</option>
+              </select>
+              <select id="masterFilterCond" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
+                <option value="">Semua Kondisi</option>
+                <option value="Good">Good</option>
+                <option value="Not Good">Not Good</option>
+                <option value="In Repair">In Repair</option>
+              </select>
+              <input type="text" id="masterSearch" class="form-control form-control-sm" style="width:200px;" placeholder="Cari ID Code Unit..." onkeyup="renderMasterPage()">
+              <button class="btn btn-outline-success btn-sm" onclick="exportMasterExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export Master</button>
             </div>
           </div>
 
-          <!-- SUMMARY MATRIX LENGKAP -->
-          <div class="card-box mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size:0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th width="50">No</th>
+                  <th>ID Code MHE</th>
+                  <th>Nama / Jenis MHE</th>
+                  <th>Gudang Awal (Opening)</th>
+                  <th>Lokasi Terkini</th>
+                  <th>Status Mutasi</th>
+                  <th>Kondisi Unit</th>
+                  <th class="text-center">Qty</th>
+                </tr>
+              </thead>
+              <tbody id="masterPageBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SUB-HALAMAN 3: UPDATE CONDITION (GOOD / NOT GOOD) & UNIT IN REPAIR  -->
+      <!-- =================================================================== -->
+      <section id="subpage-condition" class="subpage-section d-none">
+        <!-- PANEL KHUSUS: UNIT IN REPAIR -->
+        <div class="card-box mb-4 border-start border-4" style="border-left-color:#ea580c !important;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <h5 class="fw-bold mb-0" style="color:#c2410c;"><i class="bi bi-tools me-2"></i>Unit in Repair (Sedang Perbaikan)</h5>
+              <small class="text-muted">Unit di bawah ini otomatis masuk ke Summary Dashboard In Repair. Klik <strong>Selesai Repair</strong> jika unit sudah kembali Good.</small>
+            </div>
+            <span class="badge badge-repair fs-6 px-3 py-2" id="condRepairCountBadge">0 Unit in Repair</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th>ID Code Unit</th>
+                  <th>Jenis MHE</th>
+                  <th>Lokasi Gudang</th>
+                  <th>Catatan Kerusakan / Repair</th>
+                  <th>Update Terakhir</th>
+                  <th class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="inRepairTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TABEL UPDATE CONDITION SEMUA UNIT (GOOD / NOT GOOD + TOMBOL REPAIR) -->
+        <div class="card-box">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Update Condition Unit MHE (Good / Not Good)</h5>
+              <small class="text-muted">Jika status unit <strong>Not Good</strong>, akan muncul tombol <strong>Repair</strong> untuk memasukkannya ke daftar Unit in Repair.</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="condFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderConditionPage()">
+                <option value="">Semua Gudang</option>
+              </select>
+              <select id="condFilterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderConditionPage()">
+                <option value="">Semua Status</option>
+                <option value="Good">Good</option>
+                <option value="Not Good">Not Good</option>
+                <option value="In Repair">In Repair</option>
+              </select>
+              <input type="text" id="condSearch" class="form-control form-control-sm" style="width:210px;" placeholder="Cari ID Code / Jenis..." onkeyup="renderConditionPage()">
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size:0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th width="50">No</th>
+                  <th>ID Code Unit</th>
+                  <th>Jenis MHE</th>
+                  <th>Lokasi Gudang</th>
+                  <th>Status Kondisi</th>
+                  <th>Catatan Lapangan</th>
+                  <th class="text-center" style="min-width: 270px;">Update Condition & Aksi Repair</th>
+                </tr>
+              </thead>
+              <tbody id="conditionTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN & PENERIMAAN)          -->
+      <!-- =================================================================== -->
+      <section id="subpage-transfer" class="subpage-section d-none">
+        <!-- HEADER & TOMBOL AKSI PENGIRIMAN / PENERIMAAN -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="card-box border-start border-warning border-4 d-flex justify-content-between align-items-center">
               <div>
-                <span class="section-title"><i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i>SUMMARY MATRIX STOK MHE PER GUDANG (REAL-TIME)</span>
-                <p class="text-muted small mb-0">Klik nama gudang pada header kolom untuk membuka Slide Bar rincian unit yang available.</p>
+                <span class="badge badge-kirim mb-1">OUTBOUND / PENGIRIMAN</span>
+                <h5 class="fw-bold mb-1">Transaksi Pengiriman MHE</h5>
+                <small class="text-muted">Buat SJMHE pengiriman baru & cetak Surat Jalan multi-jenis MHE</small>
               </div>
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">Live Sync Spreadsheet</span>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-bordered table-hover align-middle mb-0 matrix-table" id="summaryMatrixTable">
-                <thead id="matrixHead"></thead>
-                <tbody id="matrixBody"></tbody>
-                <tfoot id="matrixFoot" class="table-dark fw-bold"></tfoot>
-              </table>
+              <button class="btn btn-warning fw-bold" onclick="openFormModal('Pengiriman')">
+                <i class="bi bi-truck me-1"></i>+ Pengiriman
+              </button>
             </div>
           </div>
-
-          <!-- TABEL RIWAYAT MUTASI & DOKUMEN PDF -->
-          <div class="card-box">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-              <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Log Mutasi & Arsip Dokumen PDF SJMHE</span>
-              <div class="d-flex flex-wrap gap-2">
-                <select id="filterWarehouse" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
-                  <option value="">Semua Gudang</option>
-                </select>
-                <select id="filterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
-                  <option value="">Semua Status</option>
-                  <option value="Pengiriman">Pengiriman</option>
-                  <option value="Penerimaan">Penerimaan</option>
-                </select>
-                <select id="filterPdf" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
-                  <option value="">Semua Dokumen</option>
-                  <option value="HAS_PDF">Sudah Upload PDF</option>
-                  <option value="NO_PDF">Belum Upload PDF</option>
-                </select>
-                <input type="text" id="searchInput" class="form-control form-control-sm" style="width:220px;" placeholder="Cari SJMHE / Unit / PIC..." onkeyup="renderTransactions()">
+          <div class="col-md-6">
+            <div class="card-box border-start border-success border-4 d-flex justify-content-between align-items-center">
+              <div>
+                <span class="badge badge-terima mb-1">INBOUND / PENERIMAAN</span>
+                <h5 class="fw-bold mb-1">Transaksi Penerimaan MHE</h5>
+                <small class="text-muted">Konfirmasi penerimaan unit & upload bukti PDF Penerimaan</small>
               </div>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-hover align-middle" style="font-size: 0.88rem;">
-                <thead class="table-light">
-                  <tr>
-                    <th>No. SJMHE</th>
-                    <th>Status</th>
-                    <th>Rute Gudang</th>
-                    <th>Jenis & ID Code Unit</th>
-                    <th>Checker & Waktu</th>
-                    <th class="text-center">PDF Pengiriman</th>
-                    <th class="text-center">PDF Penerimaan</th>
-                    <th class="text-center" style="min-width: 135px;">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="txTableBody"></tbody>
-              </table>
+              <button class="btn btn-success fw-bold" onclick="openFormModal('Penerimaan')">
+                <i class="bi bi-box-arrow-in-down me-1"></i>+ Penerimaan
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- ========================================================= -->
-        <!-- TAB 2: LEMBAR STOCK TAKE UNIT PER GUDANG                  -->
-        <!-- ========================================================= -->
-        <div class="tab-pane fade" id="tab-stocktake" role="tabpanel">
-          <div class="card-box mb-4">
-            <div class="row g-3 align-items-end">
-              <div class="col-md-4">
-                <label class="form-label fw-bold small text-uppercase text-muted">1. Pilih Gudang Stock Take</label>
-                <select id="stWarehouseSelect" class="form-select fw-bold border-primary" onchange="renderStockTakeTable()"></select>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label fw-bold small text-uppercase text-muted">2. Filter Jenis MHE</label>
-                <select id="stTypeSelect" class="form-select" onchange="renderStockTakeTable()">
-                  <option value="">Semua Jenis MHE</option>
-                </select>
-              </div>
-              <div class="col-md-5 d-flex flex-wrap gap-2 justify-content-md-end">
-                <button class="btn btn-outline-success btn-sm" onclick="markAllStockTake('Sesuai')">
-                  <i class="bi bi-check2-all me-1"></i>Tandai Semua Sesuai
-                </button>
-                <button class="btn btn-outline-primary btn-sm" onclick="exportStockTakeExcel()">
-                  <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Kertas Kerja
-                </button>
-                <button class="btn btn-primary fw-bold btn-sm" id="btnSaveStockTake" onclick="submitStockTake()">
-                  <i class="bi bi-cloud-upload me-1"></i>Simpan Hasil Stock Take
-                </button>
-              </div>
-            </div>
-
-            <div class="row g-2 mt-3 pt-3 border-top text-center">
-              <div class="col-6 col-md-3">
-                <div class="p-2 rounded bg-light border">
-                  <small class="text-muted d-block fw-semibold">Total Unit Sistem</small>
-                  <span class="fs-5 fw-bold text-dark" id="stCountTotal">0</span>
-                </div>
-              </div>
-              <div class="col-6 col-md-3">
-                <div class="p-2 rounded bg-success bg-opacity-10 border border-success">
-                  <small class="text-success d-block fw-semibold">Fisik Sesuai / Ada</small>
-                  <span class="fs-5 fw-bold text-success" id="stCountSesuai">0</span>
-                </div>
-              </div>
-              <div class="col-6 col-md-3">
-                <div class="p-2 rounded bg-danger bg-opacity-10 border border-danger">
-                  <small class="text-danger d-block fw-semibold">Selisih / Tidak Ada</small>
-                  <span class="fs-5 fw-bold text-danger" id="stCountSelisih">0</span>
-                </div>
-              </div>
-              <div class="col-6 col-md-3">
-                <div class="p-2 rounded bg-warning bg-opacity-10 border border-warning">
-                  <small class="text-warning-emphasis d-block fw-semibold">Rusak / Perlu Perbaikan</small>
-                  <span class="fs-5 fw-bold text-warning-emphasis" id="stCountRusak">0</span>
-                </div>
-              </div>
-            </div>
+        <!-- SUB-PANEL: PENGIRIMAN OPEN (MENUNGGU PENERIMAAN) -->
+        <div class="card-box mb-4 border-warning" id="openTransitPanel">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="section-title text-warning-emphasis"><i class="bi bi-hourglass-split me-2 text-warning"></i>Pengiriman In-Transit (Menunggu Konfirmasi Penerimaan)</span>
+            <span class="badge bg-warning text-dark" id="badgeOpenCount">0 Open</span>
           </div>
-
-          <div class="card-box">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-              <span class="section-title"><i class="bi bi-list-check me-2 text-primary"></i>Lembar Kerja Stock Take — Gudang: <span id="stWarehouseLabel" class="text-primary">-</span></span>
-              <input type="text" id="stSearchInput" class="form-control form-control-sm" style="max-width: 240px;" placeholder="Cari ID Code Unit..." onkeyup="filterStockTakeRows()">
-            </div>
-            <div class="table-responsive">
-              <table class="table table-hover align-middle" style="font-size: 0.88rem;">
-                <thead class="table-light">
-                  <tr>
-                    <th width="50">No</th>
-                    <th>ID Code Unit</th>
-                    <th>Jenis MHE</th>
-                    <th>Status Sistem</th>
-                    <th width="290">Hasil Cek Fisik</th>
-                    <th>Catatan / Keterangan Lapangan</th>
-                  </tr>
-                </thead>
-                <tbody id="stTableBody"></tbody>
-              </table>
-            </div>
+          <div class="table-responsive" style="max-height: 220px;">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.84rem;">
+              <thead class="table-light">
+                <tr><th>No. SJMHE</th><th>Tanggal Kirim</th><th>Rute Pengiriman</th><th>Jenis & ID Unit</th><th class="text-center">Aksi Penerimaan</th></tr>
+              </thead>
+              <tbody id="openTransitBody"></tbody>
+            </table>
           </div>
         </div>
 
-        <!-- ========================================================= -->
-        <!-- TAB 3: ADJUSTMENT & MASTER UNIT MHE (ADMIN)               -->
-        <!-- ========================================================= -->
-        <div class="tab-pane fade" id="tab-adjustment" role="tabpanel">
+        <!-- TABEL LOG TRANSAKSI PENGIRIMAN & PENERIMAAN -->
+        <div class="card-box">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman & Penerimaan SJMHE</span>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="filterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
+                <option value="">Semua Transaksi (Kirim & Terima)</option>
+                <option value="Pengiriman">Transaksi Pengiriman</option>
+                <option value="Penerimaan">Transaksi Penerimaan</option>
+              </select>
+              <select id="filterWarehouse" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
+                <option value="">Semua Gudang</option>
+              </select>
+              <select id="filterPdf" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
+                <option value="">Semua Dokumen</option>
+                <option value="HAS_PDF">Sudah Upload PDF</option>
+                <option value="NO_PDF">Belum Upload PDF</option>
+              </select>
+              <input type="text" id="searchInput" class="form-control form-control-sm" style="width:210px;" placeholder="Cari No SJMHE / Unit / PIC..." onkeyup="renderTransactions()">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size: 0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th>No. SJMHE</th>
+                  <th>Jenis Transaksi</th>
+                  <th>Rute Gudang</th>
+                  <th>Jenis & ID Code Unit</th>
+                  <th>Checker & Waktu</th>
+                  <th class="text-center">PDF Pengiriman</th>
+                  <th class="text-center">PDF Penerimaan</th>
+                  <th class="text-center" style="min-width: 135px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SUB-HALAMAN 5: ADJUSTMENT UNIT                                      -->
+      <!-- =================================================================== -->
+      <section id="subpage-adjustment" class="subpage-section d-none">
+        <div id="adjRestrictedAlert" class="alert alert-warning d-none">
+          <i class="bi bi-shield-lock-fill me-2"></i>Fitur Adjustment Master hanya dapat dilakukan oleh akun dengan role <strong>ADMIN</strong>.
+        </div>
+
+        <div id="adjAdminContent">
           <!-- FORM POSTING PENAMBAHAN UNIT BARU -->
           <div class="card-box mb-4 border-start border-warning border-4">
             <div class="mb-3">
@@ -490,7 +560,7 @@
                   </button>
                 </div>
                 <div class="col-12">
-                  <input type="text" class="form-control form-control-sm" id="adjAddAlasan" placeholder="Alasan / Keterangan Adjustment (misal: Pengadaan unit baru / temuan fisik stock take)..." required>
+                  <input type="text" class="form-control form-control-sm" id="adjAddAlasan" placeholder="Alasan / Keterangan Adjustment (misal: Pengadaan unit baru / temuan fisik)..." required>
                 </div>
               </div>
             </form>
@@ -499,7 +569,7 @@
           <!-- DAFTAR MASTER UNIT & REVISI ID CODE -->
           <div class="card-box mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-              <span class="section-title"><i class="bi bi-database-gear me-2 text-primary"></i>Daftar Master Unit & Revisi ID Code</span>
+              <span class="section-title"><i class="bi bi-database-gear me-2 text-primary"></i>Revisi ID Code & Data Unit Master</span>
               <div class="d-flex gap-2">
                 <select id="adjFilterGudang" class="form-select form-select-sm" onchange="renderAdjustmentTable()">
                   <option value="">Semua Gudang</option>
@@ -547,6 +617,40 @@
             </div>
           </div>
         </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI UPDATE CONDITION / REPAIR -->
+  <div class="modal fade no-print" id="condModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="condModalTitle">Update Kondisi Unit</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form onsubmit="submitConditionUpdate(event)">
+          <div class="modal-body">
+            <input type="hidden" id="condKode">
+            <input type="hidden" id="condGudang">
+            <input type="hidden" id="condJenis">
+            <input type="hidden" id="condStatusTarget">
+            <div class="p-3 rounded bg-light border mb-3">
+              <div class="small text-muted">ID Code Unit / Jenis MHE:</div>
+              <div class="fw-bold fs-5 text-primary" id="condUnitLabel">-</div>
+              <div class="mt-1">Status Baru: <span class="badge fs-6" id="condTargetBadge">-</span></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-bold small">Keterangan / Detail Kerusakan / Tindakan Repair</label>
+              <input type="text" class="form-control" id="condCatatan" required placeholder="Contoh: Roda macet / dikirim ke vendor repair...">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary fw-bold" id="btnSaveCond">Simpan Status</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -570,7 +674,6 @@
             <div class="mb-3">
               <label class="form-label fw-bold small">ID Code Unit (Revisi)</label>
               <input type="text" class="form-control fw-bold text-primary" id="revKodeBaru" required>
-              <small class="text-muted">Perubahan ID Code otomatis memperbarui data di Master & Riwayat Transaksi.</small>
             </div>
             <div class="row g-2 mb-3">
               <div class="col-8">
@@ -584,7 +687,7 @@
             </div>
             <div class="mb-2">
               <label class="form-label fw-bold small">Alasan Revisi / Adjustment</label>
-              <input type="text" class="form-control" id="revAlasan" placeholder="Contoh: Koreksi salah ketik kode unit / relabeling" required>
+              <input type="text" class="form-control" id="revAlasan" required>
             </div>
           </div>
           <div class="modal-footer justify-content-between">
@@ -593,9 +696,7 @@
             </button>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-              <button type="submit" class="btn btn-warning fw-bold" id="btnPostingRevise">
-                <i class="bi bi-send-check me-1"></i>Posting Revisi
-              </button>
+              <button type="submit" class="btn btn-warning fw-bold" id="btnPostingRevise">Posting Revisi</button>
             </div>
           </div>
         </form>
@@ -603,7 +704,7 @@
     </div>
   </div>
 
-  <!-- MODAL INPUT / REVISI + UPLOAD PDF + HAPUS TRANSAKSI -->
+  <!-- MODAL INPUT / REVISI TRANSFER (PENGIRIMAN & PENERIMAAN) -->
   <div class="modal fade no-print" id="txModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
@@ -655,7 +756,7 @@
               </div>
 
               <div class="col-md-9">
-                <label class="form-label fw-bold small">Daftar ID Code Unit Terpilih</label>
+                <label class="form-label fw-bold small">Daftar ID Code Unit Terpilih (Bisa Multi-Jenis MHE)</label>
                 <div id="selectedUnitsChips" class="d-flex flex-wrap gap-1 mb-2"></div>
                 <input type="text" class="form-control bg-light" id="kodeUnit" required placeholder="Pilih ID unit dari dropdown di atas..." oninput="onManualKodeUnitInput()">
               </div>
@@ -756,9 +857,7 @@
                     <th>Keterangan</th>
                   </tr>
                 </thead>
-                <tbody id="sjTableBody">
-                  <!-- Baris otomatis dirender terpisah sesuai jumlah jenis MHE (1, 2, 3, 4+ jenis) -->
-                </tbody>
+                <tbody id="sjTableBody"></tbody>
               </table>
               <div class="row text-center mt-5 pt-3 small">
                 <div class="col-4">
@@ -792,18 +891,18 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwbB0SbHQ7MsTMxqC27O-W2j1smB5OeqNpUQ5wxJqlpVgVCe3kW-i_AwM_PQPej8Ovo/exec';
 
-    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], transactions: [], adjustments: [] };
+    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], transactions: [], conditionLogs: [], adjustments: [] };
     let currentUser = null;
     let selectedCodes = [];
     let currentEditingTx = null;
-    let stockTakeList = [];
-    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, whChartInstance, catChartInstance;
+    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, whChartInstance, catChartInstance;
 
     document.addEventListener('DOMContentLoaded', () => {
       txModalObj = new bootstrap.Modal(document.getElementById('txModal'));
       printModalObj = new bootstrap.Modal(document.getElementById('printModal'));
       sidebarObj = new bootstrap.Offcanvas(document.getElementById('warehouseSidebar'));
       adjEditModalObj = new bootstrap.Modal(document.getElementById('adjEditModal'));
+      condModalObj = new bootstrap.Modal(document.getElementById('condModal'));
 
       setInterval(() => {
         const el = document.getElementById('liveClock');
@@ -816,6 +915,8 @@
         }
       });
 
+      window.addEventListener('hashchange', syncSubpageFromHash);
+
       const savedSession = sessionStorage.getItem('mhe_auth');
       if (savedSession) {
         const creds = JSON.parse(savedSession);
@@ -824,33 +925,50 @@
     });
 
     // =========================================================
+    // NAVIGASI 5 SUB-HALAMAN (HASH ROUTING)
+    // =========================================================
+    function navigateSubpage(pageKey) {
+      const validPages = ['dashboard', 'master', 'condition', 'transfer', 'adjustment'];
+      const target = validPages.includes(pageKey) ? pageKey : 'dashboard';
+
+      document.querySelectorAll('.subpage-section').forEach(sec => sec.classList.add('d-none'));
+      document.querySelectorAll('.subpage-btn').forEach(btn => btn.classList.remove('active'));
+
+      const targetSec = document.getElementById(`subpage-${target}`);
+      const targetBtn = document.getElementById(`nav-${target}`);
+      if (targetSec) targetSec.classList.remove('d-none');
+      if (targetBtn) targetBtn.classList.add('active');
+
+      if (window.location.hash !== `#${target}`) {
+        history.replaceState(null, '', `#${target}`);
+      }
+
+      if (target === 'dashboard') renderExecutiveDashboard();
+      if (target === 'master') renderMasterPage();
+      if (target === 'condition') renderConditionPage();
+      if (target === 'transfer') renderTransactions();
+      if (target === 'adjustment') renderAdjustmentView();
+    }
+
+    function syncSubpageFromHash() {
+      const hashPage = window.location.hash.replace('#', '');
+      if (hashPage) navigateSubpage(hashPage);
+    }
+
+    // =========================================================
     // HELPER PENGELOMPOKAN MULTI-JENIS MHE (2, 3, 4+ JENIS)
     // =========================================================
     function groupUnitsByType(kodeUnitStr, fallbackJenis) {
-      const codes = String(kodeUnitStr || '')
-        .split(',')
-        .map(c => c.trim())
-        .filter(Boolean);
-
-      const fallbackList = String(fallbackJenis || '')
-        .split(',')
-        .map(j => j.trim())
-        .filter(Boolean);
-
+      const codes = String(kodeUnitStr || '').split(',').map(c => c.trim()).filter(Boolean);
+      const fallbackList = String(fallbackJenis || '').split(',').map(j => j.trim()).filter(Boolean);
       const grouped = {};
       const inventory = appState.unitInventory || [];
 
       codes.forEach((code, idx) => {
-        const unitInfo = inventory.find(
-          u => String(u.kode).trim().toLowerCase() === code.toLowerCase()
-        );
-        const jenis = (unitInfo && unitInfo.jenis)
-          ? unitInfo.jenis
-          : (fallbackList[idx] || fallbackList[0] || 'MHE Unit');
+        const unitInfo = inventory.find(u => String(u.kode).trim().toLowerCase() === code.toLowerCase());
+        const jenis = (unitInfo && unitInfo.jenis) ? unitInfo.jenis : (fallbackList[idx] || fallbackList[0] || 'MHE Unit');
 
-        if (!grouped[jenis]) {
-          grouped[jenis] = { jenis: jenis, codes: [], qty: 0 };
-        }
+        if (!grouped[jenis]) grouped[jenis] = { jenis: jenis, codes: [], qty: 0 };
         grouped[jenis].codes.push(code);
         grouped[jenis].qty += 1;
       });
@@ -899,14 +1017,14 @@
 
         if (currentUser.role !== 'ADMIN') {
           document.getElementById('btnExport').classList.add('d-none');
-          document.getElementById('navItemAdjustment').classList.add('d-none');
+          document.getElementById('adjRestrictedAlert').classList.remove('d-none');
+          document.getElementById('adjAdminContent').classList.add('d-none');
         }
 
         populateDropdowns();
-        renderExecutiveDashboard();
-        renderTransactions();
-        if (document.getElementById('tab-stocktake').classList.contains('active')) renderStockTakeTable();
-        if (document.getElementById('tab-adjustment').classList.contains('active')) renderAdjustmentView();
+        updateNavBadges();
+        syncSubpageFromHash();
+        if (!window.location.hash) navigateSubpage('dashboard');
       } catch (err) {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i>Masuk ke Sistem';
@@ -925,50 +1043,41 @@
       await authenticateAndLoad(currentUser.username, currentUser.pass, true);
     }
 
+    function updateNavBadges() {
+      const inv = appState.unitInventory || [];
+      const repairCount = inv.filter(u => u.inRepair).length;
+      const transitCount = inv.filter(u => u.inTransit).length;
+      document.getElementById('navRepairBadge').innerText = repairCount;
+      document.getElementById('navTransitBadge').innerText = transitCount;
+    }
+
     function populateDropdowns() {
       const whOpts = appState.warehouses.map(w => `<option value="${w}">${w}</option>`).join('');
+      const allWhOpts = `<option value="">Semua Gudang</option>` + whOpts;
+
       document.getElementById('pengirim').innerHTML = whOpts;
       document.getElementById('penerima').innerHTML = whOpts;
-      document.getElementById('filterWarehouse').innerHTML = `<option value="">Semua Gudang</option>` + whOpts;
-      document.getElementById('globalWarehouseSelect').innerHTML = `<option value="">-- Pilih Gudang (Semua Lokasi) --</option>` + whOpts;
+      document.getElementById('filterWarehouse').innerHTML = allWhOpts;
+      document.getElementById('masterFilterWh').innerHTML = allWhOpts;
+      document.getElementById('condFilterWh').innerHTML = allWhOpts;
+      document.getElementById('adjFilterGudang').innerHTML = allWhOpts;
       document.getElementById('sidebarWarehouseSelect').innerHTML = whOpts;
       document.getElementById('adjAddGudang').innerHTML = whOpts;
       document.getElementById('revGudang').innerHTML = whOpts;
 
-      const prevStWh = document.getElementById('stWarehouseSelect').value;
-      document.getElementById('stWarehouseSelect').innerHTML = whOpts;
-      if (prevStWh && appState.warehouses.includes(prevStWh)) {
-        document.getElementById('stWarehouseSelect').value = prevStWh;
-      }
-
-      const prevAdjWh = document.getElementById('adjFilterGudang').value;
-      document.getElementById('adjFilterGudang').innerHTML = `<option value="">Semua Gudang</option>` + whOpts;
-      if (prevAdjWh) document.getElementById('adjFilterGudang').value = prevAdjWh;
-
-      const typeOpts = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` +
-        appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
-      document.getElementById('jenisMhe').innerHTML = typeOpts;
-      document.getElementById('sbFilterType').innerHTML = `<option value="">Semua Jenis MHE</option>` +
-        appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
-
-      const prevStType = document.getElementById('stTypeSelect').value;
-      document.getElementById('stTypeSelect').innerHTML = `<option value="">Semua Jenis MHE</option>` +
-        appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
-      if (prevStType) document.getElementById('stTypeSelect').value = prevStType;
-
+      const typeOpts = appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('jenisMhe').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
+      document.getElementById('masterFilterType').innerHTML = `<option value="">Semua Jenis MHE</option>` + typeOpts;
       document.getElementById('mheDatalist').innerHTML = appState.mheTypes.map(m => `<option value="${m}">`).join('');
     }
 
     // =========================================================
-    // FITUR TOOLBAR 1: SEARCHING UNIT GLOBAL
+    // SEARCH UNIT GLOBAL & SIDEBAR GUDANG
     // =========================================================
     function handleGlobalUnitSearch() {
       const q = document.getElementById('globalUnitSearch').value.trim().toLowerCase();
       const box = document.getElementById('unitSearchResults');
-      if (!q) {
-        box.classList.add('d-none');
-        return;
-      }
+      if (!q) { box.classList.add('d-none'); return; }
 
       const matches = (appState.unitInventory || []).filter(u =>
         u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q) || u.currentWarehouse.toLowerCase().includes(q)
@@ -981,50 +1090,29 @@
       }
 
       box.innerHTML = matches.map(u => {
-        const statusBadge = u.inTransit
-          ? `<span class="badge bg-warning text-dark">In-Transit (${u.lastSjmhe})</span>`
-          : `<span class="badge bg-success">Standby</span>`;
+        let condBadge = `<span class="badge bg-success">Good</span>`;
+        if (u.inRepair) condBadge = `<span class="badge badge-repair">In Repair</span>`;
+        else if (u.condition === 'Not Good') condBadge = `<span class="badge badge-ng">Not Good</span>`;
+
         return `
           <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="cursor:pointer;" onclick="openWarehouseSidebar('${u.currentWarehouse}', '${u.kode}')">
             <div>
               <div class="fw-bold text-primary small">${u.kode} <span class="text-dark fw-normal">- ${u.jenis}</span></div>
               <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${u.currentWarehouse}</strong></small>
             </div>
-            <div class="text-end">
-              ${statusBadge}
-              <div style="font-size:0.7rem;" class="text-primary mt-0.5">Lihat Gudang &rarr;</div>
-            </div>
+            <div class="text-end">${condBadge}</div>
           </div>
         `;
       }).join('');
       box.classList.remove('d-none');
     }
 
-    function clearUnitSearch() {
-      document.getElementById('globalUnitSearch').value = '';
-      document.getElementById('unitSearchResults').classList.add('d-none');
-    }
-
-    // =========================================================
-    // FITUR TOOLBAR 2 & SLIDE BAR: SUMMARY PER GUDANG
-    // =========================================================
-    function onGlobalWarehouseChange() {
-      const wh = document.getElementById('globalWarehouseSelect').value;
-      document.getElementById('filterWarehouse').value = wh;
-      renderTransactions();
-      if (wh) openWarehouseSidebar(wh);
-    }
-
     function openWarehouseSidebar(warehouseName, highlightCode = '') {
-      const targetWh = warehouseName || document.getElementById('globalWarehouseSelect').value || appState.warehouses[0];
+      const targetWh = warehouseName || appState.warehouses[0];
       if (!targetWh) return;
-
       document.getElementById('sidebarWarehouseSelect').value = targetWh;
-      document.getElementById('globalWarehouseSelect').value = targetWh;
       document.getElementById('sbSearchCode').value = highlightCode;
-      document.getElementById('sbFilterType').value = '';
       document.getElementById('unitSearchResults').classList.add('d-none');
-
       renderSidebarContent();
       sidebarObj.show();
     }
@@ -1033,211 +1121,115 @@
       const wh = document.getElementById('sidebarWarehouseSelect').value;
       const unitsInWh = (appState.unitInventory || []).filter(u => u.currentWarehouse === wh);
 
-      const standbyUnits = unitsInWh.filter(u => !u.inTransit);
+      const standbyUnits = unitsInWh.filter(u => !u.inTransit && !u.inRepair);
       const transitUnits = unitsInWh.filter(u => u.inTransit);
+      const repairUnits = unitsInWh.filter(u => u.inRepair);
 
       const typeMap = {};
       unitsInWh.forEach(u => {
-        if (!typeMap[u.jenis]) typeMap[u.jenis] = { standby: 0, transit: 0 };
+        if (!typeMap[u.jenis]) typeMap[u.jenis] = { standby: 0, transit: 0, repair: 0 };
         if (u.inTransit) typeMap[u.jenis].transit += (u.qty || 1);
+        else if (u.inRepair) typeMap[u.jenis].repair += (u.qty || 1);
         else typeMap[u.jenis].standby += (u.qty || 1);
       });
 
       document.getElementById('sbStandbyCount').innerText = standbyUnits.reduce((s, u) => s + (u.qty || 1), 0);
       document.getElementById('sbTransitCount').innerText = transitUnits.reduce((s, u) => s + (u.qty || 1), 0);
-      document.getElementById('sbTypeCount').innerText = Object.keys(typeMap).length;
+      document.getElementById('sbRepairCount').innerText = repairUnits.reduce((s, u) => s + (u.qty || 1), 0);
 
-      const catBody = document.getElementById('sbCategoryBody');
-      const entries = Object.entries(typeMap).sort();
-      catBody.innerHTML = entries.length
-        ? entries.map(([jenis, cnt]) => `
-            <tr>
-              <td class="fw-semibold">${jenis}</td>
-              <td class="text-center fw-bold text-success">${cnt.standby}</td>
-              <td class="text-center text-warning fw-bold">${cnt.transit || '-'}</td>
-            </tr>
-          `).join('')
-        : '<tr><td colspan="3" class="text-center text-muted py-2">Tidak ada unit terdaftar di gudang ini.</td></tr>';
+      document.getElementById('sbCategoryBody').innerHTML = Object.entries(typeMap).sort().map(([jenis, cnt]) => `
+        <tr>
+          <td class="fw-semibold">${jenis}</td>
+          <td class="text-center fw-bold text-success">${cnt.standby}</td>
+          <td class="text-center text-warning fw-bold">${cnt.transit || '-'}</td>
+          <td class="text-center text-danger fw-bold">${cnt.repair || '-'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="text-center text-muted py-2">Kosong</td></tr>';
 
       renderSidebarUnits();
     }
 
     function renderSidebarUnits() {
       const wh = document.getElementById('sidebarWarehouseSelect').value;
-      const typeFilter = document.getElementById('sbFilterType').value;
       const codeQuery = document.getElementById('sbSearchCode').value.trim().toLowerCase();
-
-      const availUnits = (appState.unitInventory || []).filter(u => {
-        return u.currentWarehouse === wh &&
-               !u.inTransit &&
-               (!typeFilter || u.jenis === typeFilter) &&
-               (!codeQuery || u.kode.toLowerCase().includes(codeQuery) || u.jenis.toLowerCase().includes(codeQuery));
-      }).sort((a, b) => a.kode.localeCompare(b.kode));
+      const availUnits = (appState.unitInventory || []).filter(u =>
+        u.currentWarehouse === wh && !u.inTransit && !u.inRepair &&
+        (!codeQuery || u.kode.toLowerCase().includes(codeQuery) || u.jenis.toLowerCase().includes(codeQuery))
+      ).sort((a, b) => a.kode.localeCompare(b.kode));
 
       document.getElementById('sbAvailBadge').innerText = `${availUnits.length} unit`;
-      const container = document.getElementById('sbUnitListContainer');
-
-      if (!availUnits.length) {
-        container.innerHTML = '<div class="text-center text-muted small py-3">Tidak ada kode unit available yang cocok.</div>';
-        return;
-      }
-
-      container.innerHTML = availUnits.map(u => `
+      document.getElementById('sbUnitListContainer').innerHTML = availUnits.map(u => `
         <div class="avail-badge">
           <div>
             <span class="fw-bold text-primary">${u.kode}</span>
             <small class="text-muted d-block" style="font-size:0.74rem;">${u.jenis}</small>
           </div>
-          <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="mutasiDariSidebar('${wh}', '${u.jenis}', '${u.kode}')">
+          <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="mutasiDariSidebar('${wh}', '${u.kode}')">
             Mutasi &rarr;
           </button>
         </div>
-      `).join('');
+      `).join('') || '<div class="text-center text-muted small py-3">Tidak ada unit available.</div>';
     }
 
-    function mutasiDariSidebar(wh, jenis, kode) {
+    function mutasiDariSidebar(wh, kode) {
       sidebarObj.hide();
-      openFormModal();
-      document.getElementById('status').value = 'Pengiriman';
+      navigateSubpage('transfer');
+      openFormModal('Pengiriman');
       document.getElementById('pengirim').value = wh;
-      document.getElementById('jenisMhe').value = jenis;
       selectedCodes = [kode];
       renderSelectedChips();
       filterAvailableUnits();
     }
 
     // =========================================================
-    // FORM DROPDOWN UNIT & DASHBOARD SUMMARY
+    // SUB-HALAMAN 1: DASHBOARD INFORMATIF
     // =========================================================
-    function onWarehouseOrTypeChange() {
-      selectedCodes = [];
-      renderSelectedChips();
-      filterAvailableUnits();
-      const st = document.getElementById('status').value;
-      document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF ${st} (Maks. 5 MB)`;
-    }
-
-    function filterAvailableUnits() {
-      const status = document.getElementById('status').value;
-      const whPengirim = document.getElementById('pengirim').value;
-      const selectedType = document.getElementById('jenisMhe').value;
-      const picker = document.getElementById('unitPicker');
-
-      const available = (appState.unitInventory || []).filter(u => {
-        const matchWh = u.currentWarehouse === whPengirim;
-        const matchTransit = (status === 'Pengiriman') ? !u.inTransit : u.inTransit;
-        const matchType = !selectedType || u.jenis === selectedType;
-        return matchWh && matchTransit && matchType;
-      }).sort((a, b) => a.kode.localeCompare(b.kode));
-
-      document.getElementById('availUnitCount').innerText = `${available.length} unit tersedia`;
-
-      if (!available.length) {
-        picker.innerHTML = `<option value="">-- Tidak ada unit tersedia di ${whPengirim} --</option>`;
-        return;
-      }
-
-      picker.innerHTML = `<option value="">-- Pilih ID Unit (${available.length} tersedia) --</option>` +
-        available.map(u => `<option value="${u.kode}" data-jenis="${u.jenis}">${u.kode} — ${u.jenis}</option>`).join('');
-    }
-
-    function addSelectedUnit() {
-      const picker = document.getElementById('unitPicker');
-      const code = picker.value;
-      if (!code) return;
-
-      if (!selectedCodes.includes(code)) {
-        selectedCodes.push(code);
-        renderSelectedChips();
-      }
-      picker.value = '';
-    }
-
-    function removeSelectedUnit(code) {
-      selectedCodes = selectedCodes.filter(c => c !== code);
-      renderSelectedChips();
-    }
-
-    function onManualKodeUnitInput() {
-      const raw = document.getElementById('kodeUnit').value;
-      selectedCodes = raw.split(',').map(s => s.trim()).filter(Boolean);
-      const container = document.getElementById('selectedUnitsChips');
-      container.innerHTML = selectedCodes.map(c =>
-        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
-      ).join('');
-      if (selectedCodes.length > 0) {
-        document.getElementById('qty').value = selectedCodes.length;
-      }
-    }
-
-    function renderSelectedChips() {
-      const container = document.getElementById('selectedUnitsChips');
-      container.innerHTML = selectedCodes.map(c =>
-        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
-      ).join('');
-      document.getElementById('kodeUnit').value = selectedCodes.join(', ');
-      if (selectedCodes.length > 0) {
-        document.getElementById('qty').value = selectedCodes.length;
-      }
-    }
-
     function renderExecutiveDashboard() {
       const inv = appState.unitInventory || [];
-      const totalMaster = appState.masterData.reduce((acc, item) => acc + item.qty, 0);
+      const totalMaster = inv.reduce((acc, item) => acc + (Number(item.qty) || 1), 0);
       const inTransitUnits = inv.filter(u => u.inTransit).length;
-      const standbyUnits = Math.max(0, totalMaster - inTransitUnits);
+      const inRepairUnits = inv.filter(u => u.inRepair);
+      const notGoodPending = inv.filter(u => u.condition === 'Not Good' && !u.inRepair).length;
+      const standbyGood = Math.max(0, totalMaster - inTransitUnits - inRepairUnits.length - notGoodPending);
 
       document.getElementById('kpiMaster').innerText = totalMaster.toLocaleString('id-ID');
-      document.getElementById('kpiStandby').innerText = standbyUnits.toLocaleString('id-ID');
+      document.getElementById('kpiStandby').innerText = standbyGood.toLocaleString('id-ID');
       document.getElementById('kpiTransit').innerText = inTransitUnits.toLocaleString('id-ID');
+      document.getElementById('kpiInRepair').innerText = inRepairUnits.length;
+      document.getElementById('kpiNotGood').innerText = notGoodPending;
+      document.getElementById('dashRepairBadge').innerText = `${inRepairUnits.length} Unit`;
 
-      const sjMap = {};
-      let withPdf = 0;
-      appState.transactions.forEach(tx => {
-        if (tx.pdfKirim || tx.pdfTerima || tx.pdfUrl) withPdf++;
-        if (!sjMap[tx.noSjmhe]) sjMap[tx.noSjmhe] = { kirim: null, terima: null };
-        if (tx.status === 'Pengiriman') sjMap[tx.noSjmhe].kirim = tx;
-        if (tx.status === 'Penerimaan') sjMap[tx.noSjmhe].terima = tx;
-      });
-
-      let completed = 0;
-      const openTransitList = [];
-      Object.values(sjMap).forEach(st => {
-        if (st.kirim && st.terima) completed++;
-        else if (st.kirim && !st.terima) openTransitList.push(st.kirim);
-      });
-
-      const totalTx = appState.transactions.length;
-      const missingPdf = totalTx - withPdf;
-      const pdfPct = totalTx ? Math.round((withPdf / totalTx) * 100) : 0;
-
-      document.getElementById('kpiCompleted').innerText = completed;
-      document.getElementById('kpiPdfRate').innerText = `${pdfPct}%`;
-      document.getElementById('kpiPdfSub').innerText = `${withPdf} dari ${totalTx} transaksi`;
-      document.getElementById('kpiMissingPdf').innerText = missingPdf;
-      document.getElementById('badgeOpenCount').innerText = `${openTransitList.length} Open`;
-
-      const openBody = document.getElementById('openTransitBody');
-      if (!openTransitList.length) {
-        openBody.innerHTML = '<tr><td colspan="4" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>Semua mutasi sudah diterima!</td></tr>';
+      const repairBody = document.getElementById('dashInRepairBody');
+      if (!inRepairUnits.length) {
+        repairBody.innerHTML = '<tr><td colspan="4" class="text-center text-success py-4"><i class="bi bi-check-circle me-1"></i>Tidak ada unit yang sedang repair.</td></tr>';
       } else {
-        openBody.innerHTML = openTransitList.map(tx => `
+        repairBody.innerHTML = inRepairUnits.map(u => `
           <tr>
-            <td class="fw-bold text-primary">${tx.noSjmhe}</td>
-            <td>${tx.pengirim} &rarr; ${tx.penerima}</td>
-            <td><span class="badge bg-light text-dark border">${tx.kodeUnit}</span></td>
-            <td><button class="btn btn-xs btn-outline-success py-0 px-2" style="font-size:0.75rem;" onclick='quickReceive(${JSON.stringify(tx)})'>Terima</button></td>
+            <td class="fw-bold text-primary">${u.kode}</td>
+            <td><div class="fw-semibold">${u.jenis}</div><small class="text-muted">${u.currentWarehouse}</small></td>
+            <td><small class="text-danger">${u.repairNote || '-'}</small></td>
+            <td>
+              <button class="btn btn-xs btn-success py-0 px-2" style="font-size:0.74rem;" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
+                Selesai
+              </button>
+            </td>
           </tr>
         `).join('');
       }
 
+      let withPdf = 0;
+      appState.transactions.forEach(tx => {
+        if (tx.pdfKirim || tx.pdfTerima || tx.pdfUrl) withPdf++;
+      });
+      const totalTx = appState.transactions.length;
+      const pdfPct = totalTx ? Math.round((withPdf / totalTx) * 100) : 0;
+      document.getElementById('kpiPdfRate').innerText = `${pdfPct}%`;
+      document.getElementById('kpiPdfSub').innerText = `${withPdf} dari ${totalTx} SJMHE`;
+
       const whList = appState.warehouses;
       const typeList = appState.mheTypes;
-      const matrix = {};
-      const colTotals = {};
-      const catTotals = {};
+      const matrix = {}, colTotals = {}, catTotals = {};
       whList.forEach(w => { colTotals[w] = 0; });
-
       typeList.forEach(t => {
         matrix[t] = {};
         catTotals[t] = 0;
@@ -1245,7 +1237,7 @@
       });
 
       inv.forEach(u => {
-        if (!u.inTransit && matrix[u.jenis] && matrix[u.jenis][u.currentWarehouse] !== undefined) {
+        if (!u.inTransit && !u.inRepair && matrix[u.jenis] && matrix[u.jenis][u.currentWarehouse] !== undefined) {
           matrix[u.jenis][u.currentWarehouse] += (u.qty || 1);
           colTotals[u.currentWarehouse] += (u.qty || 1);
           catTotals[u.jenis] += (u.qty || 1);
@@ -1255,7 +1247,7 @@
       document.getElementById('matrixHead').innerHTML = `
         <tr>
           <th>Jenis Material Handling Equipment (MHE)</th>
-          ${whList.map(w => `<th class="text-center text-primary wh-link" onclick="openWarehouseSidebar('${w}')" title="Klik untuk lihat unit available di ${w}">${w}</th>`).join('')}
+          ${whList.map(w => `<th class="text-center text-primary wh-link" onclick="openWarehouseSidebar('${w}')">${w}</th>`).join('')}
           <th class="text-center bg-primary text-white">Total Standby</th>
         </tr>
       `;
@@ -1277,7 +1269,7 @@
       const grandTotal = whList.reduce((sum, w) => sum + (colTotals[w] || 0), 0);
       document.getElementById('matrixFoot').innerHTML = `
         <tr>
-          <td>TOTAL UNIT PER GUDANG</td>
+          <td>TOTAL UNIT STANDBY PER GUDANG</td>
           ${whList.map(w => `<td class="text-center">${colTotals[w] || 0}</td>`).join('')}
           <td class="text-center text-warning">${grandTotal}</td>
         </tr>
@@ -1291,16 +1283,7 @@
           labels: whList,
           datasets: [{ label: 'Unit Standby', data: whList.map(w => colTotals[w] || 0), backgroundColor: '#2563eb', borderRadius: 6 }]
         },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false } },
-          onClick: (e, elements) => {
-            if (elements.length > 0) {
-              const idx = elements[0].index;
-              openWarehouseSidebar(whList[idx]);
-            }
-          }
-        }
+        options: { responsive: true, plugins: { legend: { display: false } } }
       });
 
       const ctxCat = document.getElementById('categoryChart').getContext('2d');
@@ -1319,7 +1302,259 @@
       });
     }
 
+    // =========================================================
+    // SUB-HALAMAN 2: MASTER MHE
+    // =========================================================
+    function renderMasterPage() {
+      const wh = document.getElementById('masterFilterWh').value;
+      const type = document.getElementById('masterFilterType').value;
+      const cond = document.getElementById('masterFilterCond').value;
+      const q = document.getElementById('masterSearch').value.trim().toLowerCase();
+
+      const filtered = (appState.unitInventory || []).filter(u => {
+        const unitCond = u.inRepair ? 'In Repair' : u.condition;
+        return (!wh || u.currentWarehouse === wh) &&
+               (!type || u.jenis === type) &&
+               (!cond || unitCond === cond) &&
+               (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q));
+      }).sort((a, b) => a.kode.localeCompare(b.kode));
+
+      const tbody = document.getElementById('masterPageBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Tidak ada data Master MHE yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((u, idx) => {
+        const mutasiBadge = u.inTransit
+          ? `<span class="badge badge-kirim">In-Transit (${u.lastSjmhe})</span>`
+          : `<span class="badge badge-terima">Standby di Gudang</span>`;
+
+        let condBadge = `<span class="badge bg-success">Good</span>`;
+        if (u.inRepair) condBadge = `<span class="badge badge-repair"><i class="bi bi-tools me-1"></i>Unit in Repair</span>`;
+        else if (u.condition === 'Not Good') condBadge = `<span class="badge badge-ng">Not Good</span>`;
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="fw-bold text-primary">${u.kode}</td>
+            <td class="fw-semibold">${u.jenis}</td>
+            <td>${u.openingWarehouse || '-'}</td>
+            <td class="fw-bold">${u.currentWarehouse}</td>
+            <td>${mutasiBadge}</td>
+            <td>${condBadge}</td>
+            <td class="text-center fw-bold">${u.qty}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportMasterExcel() {
+      const rows = (appState.unitInventory || []).map((u, idx) => ({
+        'No': idx + 1,
+        'ID Code MHE': u.kode,
+        'Jenis MHE': u.jenis,
+        'Gudang Awal': u.openingWarehouse,
+        'Lokasi Terkini': u.currentWarehouse,
+        'Status Mutasi': u.inTransit ? 'In-Transit' : 'Standby',
+        'Kondisi': u.inRepair ? 'In Repair' : u.condition,
+        'Catatan Kondisi': u.repairNote || '-',
+        'Qty': u.qty
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Master_MHE');
+      XLSX.writeFile(wb, `Master_MHE_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    // =========================================================
+    // SUB-HALAMAN 3: UPDATE CONDITION (GOOD / NOT GOOD) & REPAIR
+    // =========================================================
+    function renderConditionPage() {
+      const inv = appState.unitInventory || [];
+      const repairUnits = inv.filter(u => u.inRepair).sort((a, b) => a.kode.localeCompare(b.kode));
+
+      document.getElementById('condRepairCountBadge').innerText = `${repairUnits.length} Unit in Repair`;
+      const repairTbody = document.getElementById('inRepairTableBody');
+      if (!repairUnits.length) {
+        repairTbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Belum ada unit dalam status Unit in Repair.</td></tr>';
+      } else {
+        repairTbody.innerHTML = repairUnits.map(u => `
+          <tr>
+            <td class="fw-bold text-primary">${u.kode}</td>
+            <td>${u.jenis}</td>
+            <td>${u.currentWarehouse}</td>
+            <td class="text-danger fw-semibold">${u.repairNote || '-'}</td>
+            <td><small class="text-muted">${u.lastConditionUpdate}</small></td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-success fw-bold" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
+                <i class="bi bi-check-circle me-1"></i>Selesai Repair (Set Good)
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const wh = document.getElementById('condFilterWh').value;
+      const st = document.getElementById('condFilterStatus').value;
+      const q = document.getElementById('condSearch').value.trim().toLowerCase();
+
+      const filtered = inv.filter(u => {
+        const unitCond = u.inRepair ? 'In Repair' : u.condition;
+        return (!wh || u.currentWarehouse === wh) &&
+               (!st || unitCond === st) &&
+               (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q));
+      }).sort((a, b) => a.kode.localeCompare(b.kode));
+
+      const tbody = document.getElementById('conditionTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada unit yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((u, idx) => {
+        let statusBadge = `<span class="badge bg-success">Good</span>`;
+        if (u.inRepair) statusBadge = `<span class="badge badge-repair"><i class="bi bi-tools me-1"></i>Unit in Repair</span>`;
+        else if (u.condition === 'Not Good') statusBadge = `<span class="badge badge-ng">Not Good</span>`;
+
+        const repairBtn = (u.condition === 'Not Good' && !u.inRepair)
+          ? `<button class="btn btn-sm btn-warning fw-bold ms-1" onclick='triggerInstantRepair(${JSON.stringify(u)})' title="Masukkan ke Unit in Repair">
+               <i class="bi bi-tools me-1"></i>Repair
+             </button>`
+          : '';
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="fw-bold text-primary">${u.kode}</td>
+            <td>${u.jenis}</td>
+            <td>${u.currentWarehouse}</td>
+            <td>${statusBadge}</td>
+            <td><small class="text-muted">${u.repairNote || '-'}</small></td>
+            <td class="text-center text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <button class="btn ${u.condition === 'Good' && !u.inRepair ? 'btn-success' : 'btn-outline-success'}" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
+                  <i class="bi bi-hand-thumbs-up"></i> Good
+                </button>
+                <button class="btn ${u.condition === 'Not Good' && !u.inRepair ? 'btn-danger' : 'btn-outline-danger'}" onclick='openCondModal(${JSON.stringify(u)}, "Not Good")'>
+                  <i class="bi bi-hand-thumbs-down"></i> Not Good
+                </button>
+              </div>
+              ${repairBtn}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCondModal(unit, targetStatus) {
+      document.getElementById('condKode').value = unit.kode;
+      document.getElementById('condGudang').value = unit.currentWarehouse;
+      document.getElementById('condJenis').value = unit.jenis;
+      document.getElementById('condStatusTarget').value = targetStatus;
+      document.getElementById('condUnitLabel').innerText = `${unit.kode} — ${unit.jenis} (${unit.currentWarehouse})`;
+
+      const badge = document.getElementById('condTargetBadge');
+      badge.innerText = targetStatus;
+      badge.className = 'badge fs-6 ' + (targetStatus === 'Good' ? 'bg-success' : (targetStatus === 'In Repair' ? 'badge-repair' : 'bg-danger'));
+      document.getElementById('condCatatan').value = targetStatus === 'Good' ? 'Unit kondisi baik / siap pakai' : (unit.repairNote || '');
+
+      condModalObj.show();
+    }
+
+    async function triggerInstantRepair(unit) {
+      const catatan = prompt(`Masukkan catatan/lokasi perbaikan untuk unit ${unit.kode} (${unit.jenis}):`, unit.repairNote || 'Dalam proses perbaikan (Workshop)');
+      if (catatan === null) return;
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_condition',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            kode: unit.kode,
+            gudang: unit.currentWarehouse,
+            jenisMhe: unit.jenis,
+            statusKondisi: 'In Repair',
+            catatan: catatan || 'Unit in Repair'
+          })
+        });
+        alert(`Unit ${unit.kode} berhasil dipindahkan ke status "Unit in Repair" dan otomatis masuk ke Summary Dashboard In Repair.`);
+        setTimeout(loadData, 1200);
+      } catch (err) {
+        alert('Gagal memproses status Repair.');
+      }
+    }
+
+    async function submitConditionUpdate(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveCond');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_condition',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            kode: document.getElementById('condKode').value,
+            gudang: document.getElementById('condGudang').value,
+            jenisMhe: document.getElementById('condJenis').value,
+            statusKondisi: document.getElementById('condStatusTarget').value,
+            catatan: document.getElementById('condCatatan').value.trim()
+          })
+        });
+        condModalObj.hide();
+        setTimeout(loadData, 1200);
+      } catch (err) {
+        alert('Gagal menyimpan update kondisi.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Simpan Status';
+      }
+    }
+
+    // =========================================================
+    // SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN & PENERIMAAN)
+    // =========================================================
     function renderTransactions() {
+      const sjMap = {};
+      appState.transactions.forEach(tx => {
+        if (!sjMap[tx.noSjmhe]) sjMap[tx.noSjmhe] = { kirim: null, terima: null };
+        if (tx.status === 'Pengiriman') sjMap[tx.noSjmhe].kirim = tx;
+        if (tx.status === 'Penerimaan') sjMap[tx.noSjmhe].terima = tx;
+      });
+      const openTransitList = [];
+      Object.values(sjMap).forEach(st => {
+        if (st.kirim && !st.terima) openTransitList.push(st.kirim);
+      });
+
+      document.getElementById('badgeOpenCount').innerText = `${openTransitList.length} Open`;
+      const openBody = document.getElementById('openTransitBody');
+      if (!openTransitList.length) {
+        openBody.innerHTML = '<tr><td colspan="5" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>Semua pengiriman sudah diterima!</td></tr>';
+      } else {
+        openBody.innerHTML = openTransitList.map(tx => `
+          <tr>
+            <td class="fw-bold text-primary">${tx.noSjmhe}</td>
+            <td><small>${tx.timestamp}</small></td>
+            <td>${tx.pengirim} &rarr; ${tx.penerima}</td>
+            <td><span class="badge bg-light text-dark border">${tx.kodeUnit}</span></td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-success py-0 px-2 fw-bold" onclick='quickReceive(${JSON.stringify(tx)})'>
+                <i class="bi bi-check2-circle me-1"></i>Proses Penerimaan
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
       const search = document.getElementById('searchInput').value.toLowerCase();
       const statusFilter = document.getElementById('filterStatus').value;
       const whFilter = document.getElementById('filterWarehouse').value;
@@ -1347,7 +1582,7 @@
           ? `<button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(tx)})' title="Revisi / Upload PDF"><i class="bi bi-pencil-square"></i></button>`
           : '';
         const deleteBtn = isAdmin
-          ? `<button class="btn btn-sm btn-outline-danger" onclick='confirmDeleteTx(${JSON.stringify(tx)})' title="Hapus Transaksi (${tx.status})"><i class="bi bi-trash"></i></button>`
+          ? `<button class="btn btn-sm btn-outline-danger" onclick='confirmDeleteTx(${JSON.stringify(tx)})' title="Hapus Transaksi"><i class="bi bi-trash"></i></button>`
           : '';
 
         const btnPdfKirim = tx.pdfKirim
@@ -1358,7 +1593,6 @@
           ? `<a href="${tx.pdfTerima}" target="_blank" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Terima</a>`
           : `<span class="text-muted small">-</span>`;
 
-        // Tampilkan rincian jenis MHE yang sudah dikelompokkan
         const grouped = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
         const jenisSummary = grouped.length > 0
           ? grouped.map(g => `${g.jenis} (${g.qty})`).join(', ')
@@ -1381,391 +1615,73 @@
       }).join('');
     }
 
-    // =========================================================
-    // FITUR HAPUS TRANSAKSI (PENGIRIMAN & PENERIMAAN)
-    // =========================================================
-    async function confirmDeleteTx(tx) {
-      const pesan = `Hapus transaksi ${tx.status.toUpperCase()} ini?\n\n` +
-        `No. SJMHE : ${tx.noSjmhe}\n` +
-        `Rute      : ${tx.pengirim} -> ${tx.penerima}\n` +
-        `Unit      : ${tx.jenisMhe} (${tx.kodeUnit})\n\n` +
-        `Status lokasi unit akan otomatis dikembalikan ke posisi sebelumnya.`;
-
-      if (!confirm(pesan)) return;
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'delete',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            rowIndex: tx.rowIndex,
-            txId: tx.id
-          })
-        });
-        txModalObj.hide();
-        setTimeout(loadData, 1200);
-      } catch (err) {
-        alert('Gagal menghapus transaksi. Periksa koneksi internet Anda.');
-      }
+    function onWarehouseOrTypeChange() {
+      selectedCodes = [];
+      renderSelectedChips();
+      filterAvailableUnits();
+      const st = document.getElementById('status').value;
+      document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF ${st} (Maks. 5 MB)`;
     }
 
-    function deleteFromTxModal() {
-      if (currentEditingTx) confirmDeleteTx(currentEditingTx);
-    }
+    function filterAvailableUnits() {
+      const status = document.getElementById('status').value;
+      const whPengirim = document.getElementById('pengirim').value;
+      const selectedType = document.getElementById('jenisMhe').value;
+      const picker = document.getElementById('unitPicker');
 
-    // =========================================================
-    // FITUR STOCK TAKE UNIT PER GUDANG
-    // =========================================================
-    function renderStockTakeTable() {
-      const selectedWh = document.getElementById('stWarehouseSelect').value;
-      const selectedType = document.getElementById('stTypeSelect').value;
-      document.getElementById('stWarehouseLabel').innerText = selectedWh || '-';
-
-      const inventory = appState.unitInventory || [];
-      stockTakeList = inventory
-        .filter(u => u.currentWarehouse === selectedWh && (!selectedType || u.jenis === selectedType))
-        .sort((a, b) => a.kode.localeCompare(b.kode))
-        .map(u => ({
-          kode: u.kode,
-          jenis: u.jenis,
-          statusSistem: u.inTransit ? `In-Transit (${u.lastSjmhe})` : 'Standby di Gudang',
-          hasilFisik: 'Sesuai',
-          catatan: ''
-        }));
-
-      const tbody = document.getElementById('stTableBody');
-      if (stockTakeList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">Tidak ada unit MHE yang tercatat di gudang <strong>${selectedWh}</strong>.</td></tr>`;
-        updateStockTakeCounters();
-        return;
-      }
-
-      tbody.innerHTML = stockTakeList.map((item, idx) => `
-        <tr class="st-row" data-kode="${item.kode.toLowerCase()}" data-jenis="${item.jenis.toLowerCase()}">
-          <td>${idx + 1}</td>
-          <td class="fw-bold text-primary">${item.kode}</td>
-          <td>${item.jenis}</td>
-          <td>
-            <span class="badge ${item.statusSistem.startsWith('In-Transit') ? 'badge-kirim' : 'badge-terima'}">
-              ${item.statusSistem}
-            </span>
-          </td>
-          <td>
-            <div class="btn-group btn-group-sm w-100" role="group">
-              <input type="radio" class="btn-check" name="st_status_${idx}" id="st_ok_${idx}" value="Sesuai" checked onchange="updateStItem(${idx}, 'Sesuai')">
-              <label class="btn btn-outline-success" for="st_ok_${idx}"><i class="bi bi-check-lg"></i> Ada</label>
-
-              <input type="radio" class="btn-check" name="st_status_${idx}" id="st_miss_${idx}" value="Selisih" onchange="updateStItem(${idx}, 'Selisih')">
-              <label class="btn btn-outline-danger" for="st_miss_${idx}"><i class="bi bi-x-lg"></i> Selisih</label>
-
-              <input type="radio" class="btn-check" name="st_status_${idx}" id="st_dmg_${idx}" value="Rusak" onchange="updateStItem(${idx}, 'Rusak')">
-              <label class="btn btn-outline-warning" for="st_dmg_${idx}"><i class="bi bi-tools"></i> Rusak</label>
-            </div>
-          </td>
-          <td>
-            <input type="text" class="form-control form-control-sm" placeholder="Catatan fisik..." oninput="updateStNote(${idx}, this.value)">
-          </td>
-        </tr>
-      `).join('');
-
-      updateStockTakeCounters();
-    }
-
-    function updateStItem(idx, status) {
-      if (stockTakeList[idx]) {
-        stockTakeList[idx].hasilFisik = status;
-        updateStockTakeCounters();
-      }
-    }
-
-    function updateStNote(idx, val) {
-      if (stockTakeList[idx]) stockTakeList[idx].catatan = val;
-    }
-
-    function markAllStockTake(status) {
-      stockTakeList.forEach((item, idx) => {
-        item.hasilFisik = status;
-        const radio = document.getElementById(`st_ok_${idx}`);
-        if (radio && status === 'Sesuai') radio.checked = true;
-      });
-      updateStockTakeCounters();
-    }
-
-    function updateStockTakeCounters() {
-      document.getElementById('stCountTotal').innerText = stockTakeList.length;
-      document.getElementById('stCountSesuai').innerText = stockTakeList.filter(i => i.hasilFisik === 'Sesuai').length;
-      document.getElementById('stCountSelisih').innerText = stockTakeList.filter(i => i.hasilFisik === 'Selisih').length;
-      document.getElementById('stCountRusak').innerText = stockTakeList.filter(i => i.hasilFisik === 'Rusak').length;
-    }
-
-    function filterStockTakeRows() {
-      const q = document.getElementById('stSearchInput').value.toLowerCase();
-      document.querySelectorAll('.st-row').forEach(row => {
-        const match = row.dataset.kode.includes(q) || row.dataset.jenis.includes(q);
-        row.style.display = match ? '' : 'none';
-      });
-    }
-
-    async function submitStockTake() {
-      if (stockTakeList.length === 0) {
-        alert('Tidak ada unit di daftar Stock Take untuk disimpan.');
-        return;
-      }
-      const gudang = document.getElementById('stWarehouseSelect').value;
-      const sesuai = stockTakeList.filter(i => i.hasilFisik === 'Sesuai').length;
-      const selisih = stockTakeList.filter(i => i.hasilFisik === 'Selisih').length;
-      const rusak = stockTakeList.filter(i => i.hasilFisik === 'Rusak').length;
-
-      const konfirmasi = `Simpan hasil Stock Take untuk gudang ${gudang}?\n\n` +
-        `• Sesuai / Ada : ${sesuai} unit\n` +
-        `• Selisih      : ${selisih} unit\n` +
-        `• Rusak        : ${rusak} unit\n\n` +
-        `Data akan direkam ke sheet 'Stock_Take_MHE'.`;
-      if (!confirm(konfirmasi)) return;
-
-      const btn = document.getElementById('btnSaveStockTake');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...';
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'stock_take',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            gudang: gudang,
-            items: stockTakeList
-          })
-        });
-        alert(`Hasil Stock Take gudang ${gudang} berhasil disimpan ke Google Sheets!`);
-      } catch (err) {
-        alert('Gagal menyimpan Stock Take. Periksa koneksi Anda.');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Simpan Hasil Stock Take';
-      }
-    }
-
-    function exportStockTakeExcel() {
-      const gudang = document.getElementById('stWarehouseSelect').value;
-      if (stockTakeList.length === 0) {
-        alert('Tidak ada data unit untuk di-export.');
-        return;
-      }
-      const rows = stockTakeList.map((item, i) => ({
-        'No': i + 1,
-        'Gudang': gudang,
-        'ID Code Unit': item.kode,
-        'Jenis MHE': item.jenis,
-        'Status Sistem': item.statusSistem,
-        'Hasil Fisik': item.hasilFisik,
-        'Catatan Lapangan': item.catatan || ''
-      }));
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), `ST_${gudang.replace(/\s+/g, '_')}`);
-      XLSX.writeFile(wb, `StockTake_${gudang}_${new Date().toISOString().slice(0,10)}.xlsx`);
-    }
-
-    // =========================================================
-    // FITUR ADJUSTMENT & MASTER UNIT (POSTING TAMBAH & REVISI ID)
-    // =========================================================
-    function renderAdjustmentView() {
-      renderAdjustmentTable();
-      renderAdjustmentHistory();
-    }
-
-    function renderAdjustmentTable() {
-      const whFilter = document.getElementById('adjFilterGudang').value;
-      const q = document.getElementById('adjSearchInput').value.toLowerCase();
-      const units = appState.unitInventory || [];
-
-      const filtered = units.filter(u => {
-        const matchWh = !whFilter || u.currentWarehouse === whFilter || u.openingWarehouse === whFilter;
-        const matchText = !q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q);
-        return matchWh && matchText;
+      const available = (appState.unitInventory || []).filter(u => {
+        const matchWh = u.currentWarehouse === whPengirim;
+        const matchTransit = (status === 'Pengiriman') ? (!u.inTransit && !u.inRepair) : u.inTransit;
+        const matchType = !selectedType || u.jenis === selectedType;
+        return matchWh && matchTransit && matchType;
       }).sort((a, b) => a.kode.localeCompare(b.kode));
 
-      const tbody = document.getElementById('adjMasterTableBody');
-      if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada unit MHE ditemukan.</td></tr>';
+      document.getElementById('availUnitCount').innerText = `${available.length} unit tersedia`;
+
+      if (!available.length) {
+        picker.innerHTML = `<option value="">-- Tidak ada unit tersedia di ${whPengirim} --</option>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map((u, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td class="fw-bold text-primary">${u.kode}</td>
-          <td>${u.jenis}</td>
-          <td>${u.openingWarehouse || '-'}</td>
-          <td>
-            <span class="badge ${u.inTransit ? 'badge-kirim' : 'badge-terima'}">
-              ${u.currentWarehouse} ${u.inTransit ? '(In-Transit)' : ''}
-            </span>
-          </td>
-          <td class="text-center fw-bold">${u.qty}</td>
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-primary" onclick='openAdjEditModal(${JSON.stringify(u)})'>
-              <i class="bi bi-pencil-square me-1"></i>Revisi ID / Data
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      picker.innerHTML = `<option value="">-- Pilih ID Unit (${available.length} tersedia) --</option>` +
+        available.map(u => `<option value="${u.kode}" data-jenis="${u.jenis}">${u.kode} — ${u.jenis}</option>`).join('');
     }
 
-    function renderAdjustmentHistory() {
-      const adjs = appState.adjustments || [];
-      const tbody = document.getElementById('adjHistoryBody');
-      if (!adjs.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3 text-muted">Belum ada riwayat posting adjustment.</td></tr>';
-        return;
+    function addSelectedUnit() {
+      const picker = document.getElementById('unitPicker');
+      const code = picker.value;
+      if (!code) return;
+      if (!selectedCodes.includes(code)) {
+        selectedCodes.push(code);
+        renderSelectedChips();
       }
-      tbody.innerHTML = adjs.map(a => `
-        <tr>
-          <td>${a.timestamp}</td>
-          <td><span class="badge ${a.tipe.includes('PENAMBAHAN') ? 'bg-success' : (a.tipe.includes('HAPUS') ? 'bg-danger' : 'bg-primary')}">${a.tipe}</span></td>
-          <td class="fw-bold">${a.gudang}</td>
-          <td class="text-muted">${a.kodeLama}</td>
-          <td class="fw-bold text-primary">${a.kodeBaru}</td>
-          <td>${a.jenisMhe}</td>
-          <td class="text-center fw-bold">${a.qty}</td>
-          <td>${a.picAndNote}</td>
-        </tr>
-      `).join('');
+      picker.value = '';
     }
 
-    async function submitAddAdjustment(e) {
-      e.preventDefault();
-      const gudang = document.getElementById('adjAddGudang').value;
-      const kodeBaru = document.getElementById('adjAddKode').value.trim();
-      const jenisMhe = document.getElementById('adjAddJenis').value.trim();
-      const qty = Number(document.getElementById('adjAddQty').value) || 1;
-      const alasan = document.getElementById('adjAddAlasan').value.trim();
-
-      const exists = (appState.unitInventory || []).some(u => u.kode.toLowerCase() === kodeBaru.toLowerCase());
-      if (exists && !confirm(`ID Code "${kodeBaru}" sudah terdaftar di sistem. Tetap posting sebagai baris baru?`)) {
-        return;
-      }
-
-      const btn = document.getElementById('btnPostingAdd');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Posting...';
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'adjustment',
-            adjType: 'ADD',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            gudang,
-            kodeBaru,
-            jenisMhe,
-            qty,
-            alasan
-          })
-        });
-        document.getElementById('adjAddForm').reset();
-        document.getElementById('adjAddQty').value = 1;
-        setTimeout(loadData, 1400);
-      } catch (err) {
-        alert('Gagal memposting adjustment.');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-send-check me-1"></i>Posting';
-      }
+    function removeSelectedUnit(code) {
+      selectedCodes = selectedCodes.filter(c => c !== code);
+      renderSelectedChips();
     }
 
-    function openAdjEditModal(unit) {
-      document.getElementById('revMasterRowIndex').value = unit.masterRowIndex || '';
-      document.getElementById('revKodeLama').value = unit.kode;
-      document.getElementById('revGudang').value = unit.currentWarehouse || unit.openingWarehouse;
-      document.getElementById('revKodeBaru').value = unit.kode;
-      document.getElementById('revJenisMhe').value = unit.jenis;
-      document.getElementById('revQty').value = unit.qty || 1;
-      document.getElementById('revAlasan').value = '';
-      document.getElementById('btnDeleteMasterUnit').style.display = unit.masterRowIndex ? 'inline-block' : 'none';
-      adjEditModalObj.show();
+    function onManualKodeUnitInput() {
+      const raw = document.getElementById('kodeUnit').value;
+      selectedCodes = raw.split(',').map(s => s.trim()).filter(Boolean);
+      const container = document.getElementById('selectedUnitsChips');
+      container.innerHTML = selectedCodes.map(c =>
+        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
+      ).join('');
+      if (selectedCodes.length > 0) document.getElementById('qty').value = selectedCodes.length;
     }
 
-    async function submitReviseAdjustment(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btnPostingRevise');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Posting...';
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'adjustment',
-            adjType: 'REVISE',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            masterRowIndex: document.getElementById('revMasterRowIndex').value,
-            kodeLama: document.getElementById('revKodeLama').value,
-            gudang: document.getElementById('revGudang').value,
-            kodeBaru: document.getElementById('revKodeBaru').value.trim(),
-            jenisMhe: document.getElementById('revJenisMhe').value.trim(),
-            qty: Number(document.getElementById('revQty').value) || 1,
-            alasan: document.getElementById('revAlasan').value.trim()
-          })
-        });
-        adjEditModalObj.hide();
-        setTimeout(loadData, 1400);
-      } catch (err) {
-        alert('Gagal memposting revisi unit.');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-send-check me-1"></i>Posting Revisi';
-      }
+    function renderSelectedChips() {
+      const container = document.getElementById('selectedUnitsChips');
+      container.innerHTML = selectedCodes.map(c =>
+        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
+      ).join('');
+      document.getElementById('kodeUnit').value = selectedCodes.join(', ');
+      if (selectedCodes.length > 0) document.getElementById('qty').value = selectedCodes.length;
     }
 
-    async function submitDeleteMasterUnit() {
-      const kodeLama = document.getElementById('revKodeLama').value;
-      const mRow = document.getElementById('revMasterRowIndex').value;
-      if (!mRow) return;
-      if (!confirm(`Hapus permanen unit "${kodeLama}" dari sheet Opening Stock?`)) return;
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'adjustment',
-            adjType: 'DELETE_UNIT',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            masterRowIndex: mRow,
-            kodeLama: kodeLama,
-            gudang: document.getElementById('revGudang').value,
-            jenisMhe: document.getElementById('revJenisMhe').value,
-            qty: document.getElementById('revQty').value,
-            alasan: document.getElementById('revAlasan').value || 'Hapus unit dari master'
-          })
-        });
-        adjEditModalObj.hide();
-        setTimeout(loadData, 1400);
-      } catch (err) {
-        alert('Gagal menghapus unit.');
-      }
-    }
-
-    // =========================================================
-    // MODAL INPUT / REVISI / PRINT SURAT JALAN
-    // =========================================================
     function generateAutoNumber() {
       const now = new Date();
       const prefix = `SJMHE-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
@@ -1779,14 +1695,15 @@
       document.getElementById('noSjmhe').value = prefix + String(max + 1).padStart(3, '0');
     }
 
-    function openFormModal() {
+    function openFormModal(defaultStatus = 'Pengiriman') {
       currentEditingTx = null;
       document.getElementById('txForm').reset();
       document.getElementById('rowIndex').value = '';
+      document.getElementById('status').value = defaultStatus;
       document.getElementById('btnDeleteTxInModal').classList.add('d-none');
       document.getElementById('currentPdfNotice').innerText = 'Otomatis tersimpan ke Kolom M (PDF Pengiriman) atau Kolom N (PDF Penerimaan).';
       document.getElementById('checker').value = currentUser.nama;
-      document.getElementById('modalTitle').innerText = 'Input Transaksi SJMHE Baru';
+      document.getElementById('modalTitle').innerText = `Input Transaksi ${defaultStatus} MHE`;
       selectedCodes = [];
       renderSelectedChips();
       generateAutoNumber();
@@ -1795,7 +1712,7 @@
     }
 
     function quickReceive(tx) {
-      openFormModal();
+      openFormModal('Penerimaan');
       document.getElementById('modalTitle').innerText = `Konfirmasi Penerimaan: ${tx.noSjmhe}`;
       document.getElementById('noSjmhe').value = tx.noSjmhe;
       document.getElementById('status').value = 'Penerimaan';
@@ -1830,9 +1747,7 @@
       document.getElementById('driverInfo').value = tx.driverInfo;
       document.getElementById('keterangan').value = tx.keterangan;
 
-      if (currentUser.role === 'ADMIN') {
-        document.getElementById('btnDeleteTxInModal').classList.remove('d-none');
-      }
+      if (currentUser.role === 'ADMIN') document.getElementById('btnDeleteTxInModal').classList.remove('d-none');
       filterAvailableUnits();
       txModalObj.show();
     }
@@ -1867,7 +1782,6 @@
         pdfMimeType = file.type;
       }
 
-      // Otomatis deteksi seluruh Jenis MHE dari unit yang dipilih (mendukung 2, 3, 4+ jenis MHE)
       const kodeUnitVal = document.getElementById('kodeUnit').value.trim();
       const filterJenisVal = document.getElementById('jenisMhe').value.trim();
       const grouped = groupUnitsByType(kodeUnitVal, filterJenisVal || 'MHE Unit');
@@ -1905,8 +1819,30 @@
       setTimeout(loadData, 1800);
     }
 
+    async function confirmDeleteTx(tx) {
+      if (!confirm(`Hapus transaksi ${tx.status.toUpperCase()} (${tx.noSjmhe})?`)) return;
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete',
+          authUser: currentUser.username,
+          authPass: currentUser.pass,
+          rowIndex: tx.rowIndex,
+          txId: tx.id
+        })
+      });
+      txModalObj.hide();
+      setTimeout(loadData, 1200);
+    }
+
+    function deleteFromTxModal() {
+      if (currentEditingTx) confirmDeleteTx(currentEditingTx);
+    }
+
     // =========================================================
-    // CETAK SURAT JALAN (OTOMATIS PECAH BARIS PER JENIS MHE)
+    // CETAK SURAT JALAN (MULTI-JENIS MHE: 2, 3, 4+ JENIS)
     // =========================================================
     function openPrintModal(tx) {
       document.getElementById('sjNo').innerText = tx.noSjmhe;
@@ -1936,7 +1872,6 @@
           `;
         }).join('');
 
-        // Baris total keseluruhan jika terdapat 2, 3, 4+ jenis MHE
         if (groupedItems.length > 1) {
           rowsHtml += `
             <tr class="table-light fw-bold">
@@ -1962,8 +1897,153 @@
       const qrContainer = document.getElementById('sjQrCode');
       qrContainer.innerHTML = '';
       new QRCode(qrContainer, { text: `${tx.noSjmhe}|${tx.pengirim}->${tx.penerima}|${tx.qty}Unit`, width: 64, height: 64 });
-
       printModalObj.show();
+    }
+
+    // =========================================================
+    // SUB-HALAMAN 5: ADJUSTMENT UNIT
+    // =========================================================
+    function renderAdjustmentView() {
+      renderAdjustmentTable();
+      renderAdjustmentHistory();
+    }
+
+    function renderAdjustmentTable() {
+      const whFilter = document.getElementById('adjFilterGudang').value;
+      const q = document.getElementById('adjSearchInput').value.toLowerCase();
+      const filtered = (appState.unitInventory || []).filter(u =>
+        (!whFilter || u.currentWarehouse === whFilter || u.openingWarehouse === whFilter) &&
+        (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q))
+      ).sort((a, b) => a.kode.localeCompare(b.kode));
+
+      document.getElementById('adjMasterTableBody').innerHTML = filtered.map((u, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td class="fw-bold text-primary">${u.kode}</td>
+          <td>${u.jenis}</td>
+          <td>${u.openingWarehouse || '-'}</td>
+          <td><span class="badge ${u.inTransit ? 'badge-kirim' : 'badge-terima'}">${u.currentWarehouse}</span></td>
+          <td class="text-center fw-bold">${u.qty}</td>
+          <td class="text-center">
+            <button class="btn btn-sm btn-outline-primary" onclick='openAdjEditModal(${JSON.stringify(u)})'>
+              <i class="bi bi-pencil-square me-1"></i>Revisi ID / Data
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data.</td></tr>';
+    }
+
+    function renderAdjustmentHistory() {
+      const adjs = appState.adjustments || [];
+      document.getElementById('adjHistoryBody').innerHTML = adjs.map(a => `
+        <tr>
+          <td>${a.timestamp}</td>
+          <td><span class="badge ${a.tipe.includes('PENAMBAHAN') ? 'bg-success' : (a.tipe.includes('HAPUS') ? 'bg-danger' : 'bg-primary')}">${a.tipe}</span></td>
+          <td class="fw-bold">${a.gudang}</td>
+          <td class="text-muted">${a.kodeLama}</td>
+          <td class="fw-bold text-primary">${a.kodeBaru}</td>
+          <td>${a.jenisMhe}</td>
+          <td class="text-center fw-bold">${a.qty}</td>
+          <td>${a.picAndNote}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" class="text-center py-3 text-muted">Belum ada riwayat adjustment.</td></tr>';
+    }
+
+    async function submitAddAdjustment(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnPostingAdd');
+      btn.disabled = true;
+      btn.innerText = 'Posting...';
+
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'adjustment',
+          adjType: 'ADD',
+          authUser: currentUser.username,
+          authPass: currentUser.pass,
+          gudang: document.getElementById('adjAddGudang').value,
+          kodeBaru: document.getElementById('adjAddKode').value.trim(),
+          jenisMhe: document.getElementById('adjAddJenis').value.trim(),
+          qty: Number(document.getElementById('adjAddQty').value) || 1,
+          alasan: document.getElementById('adjAddAlasan').value.trim()
+        })
+      });
+      document.getElementById('adjAddForm').reset();
+      document.getElementById('adjAddQty').value = 1;
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-send-check me-1"></i>Posting';
+      setTimeout(loadData, 1400);
+    }
+
+    function openAdjEditModal(unit) {
+      document.getElementById('revMasterRowIndex').value = unit.masterRowIndex || '';
+      document.getElementById('revKodeLama').value = unit.kode;
+      document.getElementById('revGudang').value = unit.currentWarehouse || unit.openingWarehouse;
+      document.getElementById('revKodeBaru').value = unit.kode;
+      document.getElementById('revJenisMhe').value = unit.jenis;
+      document.getElementById('revQty').value = unit.qty || 1;
+      document.getElementById('revAlasan').value = '';
+      document.getElementById('btnDeleteMasterUnit').style.display = unit.masterRowIndex ? 'inline-block' : 'none';
+      adjEditModalObj.show();
+    }
+
+    async function submitReviseAdjustment(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnPostingRevise');
+      btn.disabled = true;
+      btn.innerText = 'Posting...';
+
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'adjustment',
+          adjType: 'REVISE',
+          authUser: currentUser.username,
+          authPass: currentUser.pass,
+          masterRowIndex: document.getElementById('revMasterRowIndex').value,
+          kodeLama: document.getElementById('revKodeLama').value,
+          gudang: document.getElementById('revGudang').value,
+          kodeBaru: document.getElementById('revKodeBaru').value.trim(),
+          jenisMhe: document.getElementById('revJenisMhe').value.trim(),
+          qty: Number(document.getElementById('revQty').value) || 1,
+          alasan: document.getElementById('revAlasan').value.trim()
+        })
+      });
+      adjEditModalObj.hide();
+      btn.disabled = false;
+      btn.innerText = 'Posting Revisi';
+      setTimeout(loadData, 1400);
+    }
+
+    async function submitDeleteMasterUnit() {
+      const kodeLama = document.getElementById('revKodeLama').value;
+      const mRow = document.getElementById('revMasterRowIndex').value;
+      if (!mRow || !confirm(`Hapus permanen unit "${kodeLama}" dari sheet Opening Stock?`)) return;
+
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'adjustment',
+          adjType: 'DELETE_UNIT',
+          authUser: currentUser.username,
+          authPass: currentUser.pass,
+          masterRowIndex: mRow,
+          kodeLama: kodeLama,
+          gudang: document.getElementById('revGudang').value,
+          jenisMhe: document.getElementById('revJenisMhe').value,
+          qty: document.getElementById('revQty').value,
+          alasan: document.getElementById('revAlasan').value || 'Hapus unit dari master'
+        })
+      });
+      adjEditModalObj.hide();
+      setTimeout(loadData, 1400);
     }
 
     function exportToExcel() {
