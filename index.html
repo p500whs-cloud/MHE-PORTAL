@@ -40,7 +40,7 @@
       .no-print { display: none !important; }
     }
     .sj-box { border: 2px solid #000; padding: 24px; background: #fff; color: #000; }
-    .sj-table th, .sj-table td { border: 1px solid #000 !important; padding: 8px; }
+    .sj-table th, .sj-table td { border: 1px solid #000 !important; padding: 8px; vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -640,7 +640,7 @@
 
               <div class="col-md-6">
                 <label class="form-label fw-bold small">Filter Jenis MHE</label>
-                <select class="form-select" id="jenisMhe" required onchange="filterAvailableUnits()">
+                <select class="form-select" id="jenisMhe" onchange="filterAvailableUnits()">
                   <option value="">-- Semua Jenis MHE di Gudang Ini --</option>
                 </select>
               </div>
@@ -657,7 +657,7 @@
               <div class="col-md-9">
                 <label class="form-label fw-bold small">Daftar ID Code Unit Terpilih</label>
                 <div id="selectedUnitsChips" class="d-flex flex-wrap gap-1 mb-2"></div>
-                <input type="text" class="form-control bg-light" id="kodeUnit" required placeholder="Pilih ID unit dari dropdown di atas...">
+                <input type="text" class="form-control bg-light" id="kodeUnit" required placeholder="Pilih ID unit dari dropdown di atas..." oninput="onManualKodeUnitInput()">
               </div>
               <div class="col-md-3">
                 <label class="form-label fw-bold small">Total Qty</label>
@@ -705,7 +705,7 @@
     </div>
   </div>
 
-  <!-- MODAL PRINT SURAT JALAN -->
+  <!-- MODAL PRINT SURAT JALAN (MULTI-JENIS MHE) -->
   <div class="modal fade" id="printModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
@@ -752,18 +752,12 @@
                     <th width="40">No</th>
                     <th>Jenis MHE</th>
                     <th>Kode Unit / Nomor RLP</th>
-                    <th width="70">Qty</th>
+                    <th width="85">Qty</th>
                     <th>Keterangan</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <td class="text-center">1</td>
-                    <td id="sjJenis"></td>
-                    <td id="sjKode"></td>
-                    <td class="text-center fw-bold" id="sjQty"></td>
-                    <td id="sjKet"></td>
-                  </tr>
+                <tbody id="sjTableBody">
+                  <!-- Baris otomatis dirender terpisah sesuai jumlah jenis MHE (1, 2, 3, 4+ jenis) -->
                 </tbody>
               </table>
               <div class="row text-center mt-5 pt-3 small">
@@ -828,6 +822,41 @@
         authenticateAndLoad(creds.user, creds.pass, true);
       }
     });
+
+    // =========================================================
+    // HELPER PENGELOMPOKAN MULTI-JENIS MHE (2, 3, 4+ JENIS)
+    // =========================================================
+    function groupUnitsByType(kodeUnitStr, fallbackJenis) {
+      const codes = String(kodeUnitStr || '')
+        .split(',')
+        .map(c => c.trim())
+        .filter(Boolean);
+
+      const fallbackList = String(fallbackJenis || '')
+        .split(',')
+        .map(j => j.trim())
+        .filter(Boolean);
+
+      const grouped = {};
+      const inventory = appState.unitInventory || [];
+
+      codes.forEach((code, idx) => {
+        const unitInfo = inventory.find(
+          u => String(u.kode).trim().toLowerCase() === code.toLowerCase()
+        );
+        const jenis = (unitInfo && unitInfo.jenis)
+          ? unitInfo.jenis
+          : (fallbackList[idx] || fallbackList[0] || 'MHE Unit');
+
+        if (!grouped[jenis]) {
+          grouped[jenis] = { jenis: jenis, codes: [], qty: 0 };
+        }
+        grouped[jenis].codes.push(code);
+        grouped[jenis].qty += 1;
+      });
+
+      return Object.values(grouped);
+    }
 
     async function handleLogin(e) {
       e.preventDefault();
@@ -1117,12 +1146,6 @@
       const code = picker.value;
       if (!code) return;
 
-      const opt = picker.options[picker.selectedIndex];
-      const jenis = opt.getAttribute('data-jenis');
-      if (jenis && !document.getElementById('jenisMhe').value) {
-        document.getElementById('jenisMhe').value = jenis;
-      }
-
       if (!selectedCodes.includes(code)) {
         selectedCodes.push(code);
         renderSelectedChips();
@@ -1133,6 +1156,18 @@
     function removeSelectedUnit(code) {
       selectedCodes = selectedCodes.filter(c => c !== code);
       renderSelectedChips();
+    }
+
+    function onManualKodeUnitInput() {
+      const raw = document.getElementById('kodeUnit').value;
+      selectedCodes = raw.split(',').map(s => s.trim()).filter(Boolean);
+      const container = document.getElementById('selectedUnitsChips');
+      container.innerHTML = selectedCodes.map(c =>
+        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
+      ).join('');
+      if (selectedCodes.length > 0) {
+        document.getElementById('qty').value = selectedCodes.length;
+      }
     }
 
     function renderSelectedChips() {
@@ -1323,11 +1358,17 @@
           ? `<a href="${tx.pdfTerima}" target="_blank" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Terima</a>`
           : `<span class="text-muted small">-</span>`;
 
+        // Tampilkan rincian jenis MHE yang sudah dikelompokkan
+        const grouped = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
+        const jenisSummary = grouped.length > 0
+          ? grouped.map(g => `${g.jenis} (${g.qty})`).join(', ')
+          : `${tx.jenisMhe} (${tx.qty})`;
+
         return `<tr>
           <td class="fw-bold text-primary">${tx.noSjmhe}</td>
           <td><span class="badge ${tx.status === 'Pengiriman' ? 'badge-kirim' : 'badge-terima'}">${tx.status}</span></td>
           <td>${tx.pengirim} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${tx.penerima}</td>
-          <td><div class="fw-semibold">${tx.jenisMhe} (${tx.qty})</div><small class="text-muted">${tx.kodeUnit}</small></td>
+          <td><div class="fw-semibold">${jenisSummary}</div><small class="text-muted">${tx.kodeUnit}</small></td>
           <td><div>${tx.checker}</div><small class="text-muted">${tx.timestamp}</small></td>
           <td class="text-center">${btnPdfKirim}</td>
           <td class="text-center">${btnPdfTerima}</td>
@@ -1760,7 +1801,7 @@
       document.getElementById('status').value = 'Penerimaan';
       document.getElementById('pengirim').value = tx.pengirim;
       document.getElementById('penerima').value = tx.penerima;
-      document.getElementById('jenisMhe').value = tx.jenisMhe;
+      document.getElementById('jenisMhe').value = tx.jenisMhe.includes(',') ? '' : tx.jenisMhe;
       selectedCodes = String(tx.kodeUnit).split(',').map(s => s.trim()).filter(Boolean);
       renderSelectedChips();
       document.getElementById('qty').value = tx.qty;
@@ -1781,7 +1822,7 @@
       document.getElementById('status').value = tx.status;
       document.getElementById('pengirim').value = tx.pengirim;
       document.getElementById('penerima').value = tx.penerima;
-      document.getElementById('jenisMhe').value = tx.jenisMhe;
+      document.getElementById('jenisMhe').value = tx.jenisMhe.includes(',') ? '' : tx.jenisMhe;
       selectedCodes = String(tx.kodeUnit).split(',').map(s => s.trim()).filter(Boolean);
       renderSelectedChips();
       document.getElementById('qty').value = tx.qty;
@@ -1826,6 +1867,12 @@
         pdfMimeType = file.type;
       }
 
+      // Otomatis deteksi seluruh Jenis MHE dari unit yang dipilih (mendukung 2, 3, 4+ jenis MHE)
+      const kodeUnitVal = document.getElementById('kodeUnit').value.trim();
+      const filterJenisVal = document.getElementById('jenisMhe').value.trim();
+      const grouped = groupUnitsByType(kodeUnitVal, filterJenisVal || 'MHE Unit');
+      const allJenisMhe = grouped.map(g => g.jenis).filter(Boolean).join(', ') || filterJenisVal || 'MHE Unit';
+
       const payload = {
         authUser: currentUser.username,
         authPass: currentUser.pass,
@@ -1834,8 +1881,8 @@
         status: document.getElementById('status').value,
         pengirim: document.getElementById('pengirim').value,
         penerima: document.getElementById('penerima').value,
-        jenisMhe: document.getElementById('jenisMhe').value || 'MHE Unit',
-        kodeUnit: document.getElementById('kodeUnit').value,
+        jenisMhe: allJenisMhe,
+        kodeUnit: kodeUnitVal,
         qty: document.getElementById('qty').value,
         checker: document.getElementById('checker').value,
         driverInfo: document.getElementById('driverInfo').value,
@@ -1858,6 +1905,9 @@
       setTimeout(loadData, 1800);
     }
 
+    // =========================================================
+    // CETAK SURAT JALAN (OTOMATIS PECAH BARIS PER JENIS MHE)
+    // =========================================================
     function openPrintModal(tx) {
       document.getElementById('sjNo').innerText = tx.noSjmhe;
       document.getElementById('sjDate').innerText = tx.timestamp;
@@ -1865,11 +1915,49 @@
       document.getElementById('sjPenerima').innerText = tx.penerima;
       document.getElementById('sjStatus').innerText = tx.status;
       document.getElementById('sjDriver').innerText = tx.driverInfo || '-';
-      document.getElementById('sjJenis').innerText = tx.jenisMhe;
-      document.getElementById('sjKode').innerText = tx.kodeUnit;
-      document.getElementById('sjQty').innerText = tx.qty + ' Unit';
-      document.getElementById('sjKet').innerText = tx.keterangan || 'Baik / Lengkap';
       document.getElementById('sjPicPengirim').innerText = `( ${tx.checker} )`;
+
+      const keterangan = tx.keterangan || 'Baik / Lengkap';
+      const groupedItems = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
+      const tbody = document.getElementById('sjTableBody');
+
+      if (groupedItems.length > 0) {
+        let totalQty = 0;
+        let rowsHtml = groupedItems.map((item, idx) => {
+          totalQty += item.qty;
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td class="fw-semibold">${item.jenis}</td>
+              <td>${item.codes.join(', ')}</td>
+              <td class="text-center fw-bold">${item.qty} Unit</td>
+              <td>${keterangan}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Baris total keseluruhan jika terdapat 2, 3, 4+ jenis MHE
+        if (groupedItems.length > 1) {
+          rowsHtml += `
+            <tr class="table-light fw-bold">
+              <td colspan="3" class="text-end">TOTAL KESELURUHAN (${groupedItems.length} Jenis MHE)</td>
+              <td class="text-center">${totalQty} Unit</td>
+              <td></td>
+            </tr>
+          `;
+        }
+        tbody.innerHTML = rowsHtml;
+      } else {
+        tbody.innerHTML = `
+          <tr>
+            <td class="text-center">1</td>
+            <td>${tx.jenisMhe}</td>
+            <td>${tx.kodeUnit}</td>
+            <td class="text-center fw-bold">${tx.qty} Unit</td>
+            <td>${keterangan}</td>
+          </tr>
+        `;
+      }
 
       const qrContainer = document.getElementById('sjQrCode');
       qrContainer.innerHTML = '';
