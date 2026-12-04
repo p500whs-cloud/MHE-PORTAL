@@ -35,6 +35,7 @@
     .avail-badge { display: inline-flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; transition: all 0.15s; }
     .avail-badge:hover { border-color: #2563eb; background: #eff6ff; }
     .unit-lookup-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 290px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.15); }
+    .row-unavailable { background-color: #fff1f2 !important; }
 
     @media print {
       body * { visibility: hidden; }
@@ -43,7 +44,7 @@
       .no-print { display: none !important; }
     }
     .sj-box { border: 2px solid #000; padding: 24px; background: #fff; color: #000; }
-    .sj-table th, .sj-table td { border: 1px solid #000 !important; padding: 8px; vertical-align: middle; }
+    .sj-table th, .sj-table td { border: 1px solid #000 !important; padding: 6px 8px; vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -111,7 +112,7 @@
       </div>
     </nav>
 
-    <!-- NAVIGASI 5 SUB-HALAMAN -->
+    <!-- NAVIGASI 6 SUB-HALAMAN -->
     <div class="subnav-bar no-print sticky-top" style="top: 56px; z-index: 1010;">
       <div class="container-fluid px-4">
         <div class="d-flex overflow-auto gap-1">
@@ -136,6 +137,10 @@
           <button class="subpage-btn" id="nav-adjustment" onclick="navigateSubpage('adjustment')">
             <i class="bi bi-sliders text-warning"></i>
             <span>5. Adjustment Unit</span>
+          </button>
+          <button class="subpage-btn" id="nav-stocktake" onclick="navigateSubpage('stocktake')">
+            <i class="bi bi-clipboard2-check-fill text-info"></i>
+            <span>6. Stock Take Unit</span>
           </button>
         </div>
       </div>
@@ -435,7 +440,6 @@
       <!-- SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN & PENERIMAAN)          -->
       <!-- =================================================================== -->
       <section id="subpage-transfer" class="subpage-section d-none">
-        <!-- HEADER & TOMBOL AKSI PENGIRIMAN / PENERIMAAN -->
         <div class="row g-3 mb-4">
           <div class="col-md-6">
             <div class="card-box border-start border-warning border-4 d-flex justify-content-between align-items-center">
@@ -463,7 +467,6 @@
           </div>
         </div>
 
-        <!-- SUB-PANEL: PENGIRIMAN OPEN (MENUNGGU PENERIMAAN) -->
         <div class="card-box mb-4 border-warning" id="openTransitPanel">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="section-title text-warning-emphasis"><i class="bi bi-hourglass-split me-2 text-warning"></i>Pengiriman In-Transit (Menunggu Konfirmasi Penerimaan)</span>
@@ -479,7 +482,6 @@
           </div>
         </div>
 
-        <!-- TABEL LOG TRANSAKSI PENGIRIMAN & PENERIMAAN -->
         <div class="card-box">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman & Penerimaan SJMHE</span>
@@ -529,7 +531,6 @@
         </div>
 
         <div id="adjAdminContent">
-          <!-- FORM POSTING PENAMBAHAN UNIT BARU -->
           <div class="card-box mb-4 border-start border-warning border-4">
             <div class="mb-3">
               <span class="section-title"><i class="bi bi-plus-circle-fill me-2 text-warning"></i>Input Adjustment Penambahan Unit Baru</span>
@@ -566,7 +567,6 @@
             </form>
           </div>
 
-          <!-- DAFTAR MASTER UNIT & REVISI ID CODE -->
           <div class="card-box mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
               <span class="section-title"><i class="bi bi-database-gear me-2 text-primary"></i>Revisi ID Code & Data Unit Master</span>
@@ -595,7 +595,6 @@
             </div>
           </div>
 
-          <!-- RIWAYAT LOG ADJUSTMENT -->
           <div class="card-box">
             <span class="section-title d-block mb-3"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Posting Adjustment</span>
             <div class="table-responsive" style="max-height: 260px;">
@@ -615,6 +614,129 @@
                 <tbody id="adjHistoryBody"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SUB-HALAMAN 6: STOCK TAKE UNIT (REAL-TIME & PRINT MANUAL)           -->
+      <!-- =================================================================== -->
+      <section id="subpage-stocktake" class="subpage-section d-none">
+        <!-- HEADER FILTER & TOMBOL PRINT FORM MANUAL -->
+        <div class="card-box mb-4 border-start border-info border-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check-fill me-2 text-info"></i>Form Stock Take Unit MHE (Real-Time & Manual Print)</h5>
+              <small class="text-muted">Pilih <strong>Gudang</strong> dan <strong>Jenis MHE</strong> untuk memunculkan daftar unit, cetak formulir fisik manual, atau lakukan stock take langsung secara real-time.</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-outline-dark btn-sm fw-bold" onclick="openStockTakePrintModal()">
+                <i class="bi bi-printer me-1"></i>Print Form Manual
+              </button>
+              <button class="btn btn-primary btn-sm fw-bold" id="btnSubmitStockTake" onclick="submitStockTakeBatch()">
+                <i class="bi bi-cloud-check me-1"></i>Simpan Hasil Stock Take
+              </button>
+            </div>
+          </div>
+
+          <!-- FILTER GUDANG & JENIS MHE -->
+          <div class="row g-3 align-items-end bg-light p-3 rounded border">
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">1. Pilih Lokasi Gudang</label>
+              <select id="stFilterWh" class="form-select fw-bold border-primary" onchange="renderStockTakeForm()"></select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">2. Filter Jenis MHE</label>
+              <select id="stFilterType" class="form-select" onchange="renderStockTakeForm()">
+                <option value="">-- Semua Jenis MHE di Gudang Ini --</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">3. Cari ID Unit Cepat</label>
+              <input type="text" id="stSearchCode" class="form-control" placeholder="Ketik ID Code Unit..." onkeyup="renderStockTakeForm()">
+            </div>
+          </div>
+
+          <!-- RINGKASAN LIVE HASIL STOCK TAKE -->
+          <div class="row g-2 mt-3">
+            <div class="col-6 col-md-3">
+              <div class="p-2.5 rounded border bg-white text-center">
+                <small class="text-muted d-block fw-bold" style="font-size:0.72rem;">TOTAL UNIT LIST</small>
+                <span class="fs-5 fw-bold text-primary" id="stSummaryTotal">0</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-2.5 rounded border bg-white text-center">
+                <small class="text-muted d-block fw-bold" style="font-size:0.72rem;">AVAILABLE (✓)</small>
+                <span class="fs-5 fw-bold text-success" id="stSummaryAvail">0</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-2.5 rounded border bg-white text-center">
+                <small class="text-muted d-block fw-bold" style="font-size:0.72rem;">UNAVAILABLE (✕)</small>
+                <span class="fs-5 fw-bold text-danger" id="stSummaryUnavail">0</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-2.5 rounded border bg-white text-center">
+                <small class="text-muted d-block fw-bold" style="font-size:0.72rem;">KONDISI NOT GOOD</small>
+                <span class="fs-5 fw-bold text-warning" id="stSummaryNg">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABEL INTERAKTIF STOCK TAKE REAL-TIME -->
+        <div class="card-box mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <span class="section-title"><i class="bi bi-list-check me-2 text-primary"></i>Daftar Pengecekan Fisik Unit MHE</span>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-success" onclick="markAllStockTake('Available')">
+                <i class="bi bi-check-all me-1"></i>Ceklis Semua Available (✓)
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="resetStockTakeDraft()">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Pilihan
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size:0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th width="45">No</th>
+                  <th>ID Code Unit</th>
+                  <th>Jenis MHE</th>
+                  <th class="text-center" style="min-width: 175px;">Keberadaan Fisik (✓ / ✕)</th>
+                  <th class="text-center" style="min-width: 175px;">Kondisi (Good / Not Good)</th>
+                  <th style="min-width: 180px;">Catatan Temuan</th>
+                  <th class="text-center" style="min-width: 165px;">Adjustment / Hapus</th>
+                </tr>
+              </thead>
+              <tbody id="stockTakeTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RIWAYAT LOG STOCK TAKE -->
+        <div class="card-box">
+          <span class="section-title d-block mb-3"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Hasil Stock Take Terakhir</span>
+          <div class="table-responsive" style="max-height: 280px;">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.85rem;">
+              <thead class="table-light">
+                <tr>
+                  <th>Waktu</th>
+                  <th>Gudang</th>
+                  <th>ID Code Unit</th>
+                  <th>Jenis MHE</th>
+                  <th class="text-center">Status Fisik</th>
+                  <th class="text-center">Kondisi</th>
+                  <th>Catatan</th>
+                  <th>PIC</th>
+                </tr>
+              </thead>
+              <tbody id="stockTakeHistoryBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -806,17 +928,18 @@
     </div>
   </div>
 
-  <!-- MODAL PRINT SURAT JALAN (MULTI-JENIS MHE) -->
+  <!-- MODAL PRINT (SURAT JALAN & FORM STOCK TAKE MANUAL) -->
   <div class="modal fade" id="printModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <div class="modal-header no-print">
-          <h5 class="modal-title">Cetak Surat Jalan MHE</h5>
+          <h5 class="modal-title" id="printModalTitle">Cetak Dokumen</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div id="printArea">
-            <div class="sj-box">
+            <!-- KONTEN PRINT SURAT JALAN -->
+            <div class="sj-box" id="printSjSection">
               <div class="d-flex justify-content-between align-items-center border-bottom border-2 border-dark pb-3 mb-3">
                 <div class="d-flex align-items-center gap-3">
                   <img src="logo-scg.png.svg" alt="SCG Barito Logistics" style="height: 48px; object-fit: contain;" onerror="this.style.display='none'">
@@ -877,6 +1000,56 @@
                 </div>
               </div>
             </div>
+
+            <!-- KONTEN PRINT FORM STOCK TAKE MANUAL -->
+            <div class="sj-box d-none" id="printStockTakeSection">
+              <div class="d-flex justify-content-between align-items-center border-bottom border-2 border-dark pb-3 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <img src="logo-scg.png.svg" alt="SCG Barito Logistics" style="height: 46px; object-fit: contain;" onerror="this.style.display='none'">
+                  <div>
+                    <h4 class="fw-bold mb-0">FORMULIR STOCK TAKE FISIK MHE</h4>
+                    <p class="mb-0 small fw-semibold">SCG BARITO LOGISTICS — INVENTORY & ASSET CONTROL</p>
+                  </div>
+                </div>
+                <div class="text-end small">
+                  <div><strong>Gudang:</strong> <span id="stPrintWh">-</span></div>
+                  <div><strong>Jenis MHE:</strong> <span id="stPrintType">Semua Jenis</span></div>
+                  <div><strong>Tanggal Cetak:</strong> <span id="stPrintDate">-</span></div>
+                </div>
+              </div>
+              <table class="table sj-table mb-4 small">
+                <thead>
+                  <tr class="table-light text-center">
+                    <th width="35">No</th>
+                    <th>ID Code Unit</th>
+                    <th>Jenis MHE</th>
+                    <th width="75">Avail (✓)</th>
+                    <th width="85">Unavail (✕)</th>
+                    <th width="70">Good</th>
+                    <th width="85">Not Good</th>
+                    <th>Catatan Lapangan</th>
+                  </tr>
+                </thead>
+                <tbody id="stPrintTableBody"></tbody>
+              </table>
+              <div class="row text-center mt-4 pt-3 small">
+                <div class="col-4">
+                  <p class="mb-5">Dilakukan Oleh (Checker),</p>
+                  <p class="fw-bold mb-0 text-decoration-underline" id="stPrintPic"></p>
+                  <span>Warehouse Checker</span>
+                </div>
+                <div class="col-4">
+                  <p class="mb-5">Diperiksa Oleh,</p>
+                  <p class="fw-bold mb-0">( ............................ )</p>
+                  <span>Supervisor / PIC Gudang</span>
+                </div>
+                <div class="col-4">
+                  <p class="mb-5">Diketahui Oleh,</p>
+                  <p class="fw-bold mb-0">( ............................ )</p>
+                  <span>Admin / Inventory Control</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="modal-footer no-print">
@@ -891,10 +1064,11 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwbB0SbHQ7MsTMxqC27O-W2j1smB5OeqNpUQ5wxJqlpVgVCe3kW-i_AwM_PQPej8Ovo/exec';
 
-    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], transactions: [], conditionLogs: [], adjustments: [] };
+    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [] };
     let currentUser = null;
     let selectedCodes = [];
     let currentEditingTx = null;
+    let stockTakeDraft = {};
     let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, whChartInstance, catChartInstance;
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -925,10 +1099,10 @@
     });
 
     // =========================================================
-    // NAVIGASI 5 SUB-HALAMAN (HASH ROUTING)
+    // NAVIGASI 6 SUB-HALAMAN (HASH ROUTING)
     // =========================================================
     function navigateSubpage(pageKey) {
-      const validPages = ['dashboard', 'master', 'condition', 'transfer', 'adjustment'];
+      const validPages = ['dashboard', 'master', 'condition', 'transfer', 'adjustment', 'stocktake'];
       const target = validPages.includes(pageKey) ? pageKey : 'dashboard';
 
       document.querySelectorAll('.subpage-section').forEach(sec => sec.classList.add('d-none'));
@@ -948,6 +1122,10 @@
       if (target === 'condition') renderConditionPage();
       if (target === 'transfer') renderTransactions();
       if (target === 'adjustment') renderAdjustmentView();
+      if (target === 'stocktake') {
+        renderStockTakeForm();
+        renderStockTakeHistory();
+      }
     }
 
     function syncSubpageFromHash() {
@@ -955,9 +1133,6 @@
       if (hashPage) navigateSubpage(hashPage);
     }
 
-    // =========================================================
-    // HELPER PENGELOMPOKAN MULTI-JENIS MHE (2, 3, 4+ JENIS)
-    // =========================================================
     function groupUnitsByType(kodeUnitStr, fallbackJenis) {
       const codes = String(kodeUnitStr || '').split(',').map(c => c.trim()).filter(Boolean);
       const fallbackList = String(fallbackJenis || '').split(',').map(j => j.trim()).filter(Boolean);
@@ -1065,9 +1240,16 @@
       document.getElementById('adjAddGudang').innerHTML = whOpts;
       document.getElementById('revGudang').innerHTML = whOpts;
 
+      const prevStWh = document.getElementById('stFilterWh').value;
+      document.getElementById('stFilterWh').innerHTML = whOpts;
+      if (prevStWh && appState.warehouses.includes(prevStWh)) {
+        document.getElementById('stFilterWh').value = prevStWh;
+      }
+
       const typeOpts = appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
       document.getElementById('jenisMhe').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
       document.getElementById('masterFilterType').innerHTML = `<option value="">Semua Jenis MHE</option>` + typeOpts;
+      document.getElementById('stFilterType').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
       document.getElementById('mheDatalist').innerHTML = appState.mheTypes.map(m => `<option value="${m}">`).join('');
     }
 
@@ -1842,9 +2024,13 @@
     }
 
     // =========================================================
-    // CETAK SURAT JALAN (MULTI-JENIS MHE: 2, 3, 4+ JENIS)
+    // CETAK SURAT JALAN
     // =========================================================
     function openPrintModal(tx) {
+      document.getElementById('printModalTitle').innerText = 'Cetak Surat Jalan MHE';
+      document.getElementById('printSjSection').classList.remove('d-none');
+      document.getElementById('printStockTakeSection').classList.add('d-none');
+
       document.getElementById('sjNo').innerText = tx.noSjmhe;
       document.getElementById('sjDate').innerText = tx.timestamp;
       document.getElementById('sjPengirim').innerText = tx.pengirim;
@@ -2046,6 +2232,308 @@
       setTimeout(loadData, 1400);
     }
 
+    // =========================================================
+    // SUB-HALAMAN 6: STOCK TAKE UNIT (REAL-TIME & MANUAL PRINT)
+    // =========================================================
+    function getFilteredStockTakeUnits() {
+      const wh = document.getElementById('stFilterWh').value;
+      const type = document.getElementById('stFilterType').value;
+      const q = document.getElementById('stSearchCode').value.trim().toLowerCase();
+
+      return (appState.unitInventory || []).filter(u =>
+        (!wh || u.currentWarehouse === wh) &&
+        (!type || u.jenis === type) &&
+        (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q))
+      ).sort((a, b) => a.kode.localeCompare(b.kode));
+    }
+
+    function renderStockTakeForm() {
+      const units = getFilteredStockTakeUnits();
+      const tbody = document.getElementById('stockTakeTableBody');
+      const isAdmin = currentUser && currentUser.role === 'ADMIN';
+
+      if (!units.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada unit MHE terdaftar pada gudang & filter ini.</td></tr>';
+        updateStockTakeSummary(units);
+        return;
+      }
+
+      tbody.innerHTML = units.map((u, idx) => {
+        if (!stockTakeDraft[u.kode]) {
+          stockTakeDraft[u.kode] = {
+            statusFisik: 'Available',
+            kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+            catatan: ''
+          };
+        }
+
+        const draft = stockTakeDraft[u.kode];
+        const isAvail = draft.statusFisik === 'Available';
+        const isGood = draft.kondisi === 'Good';
+
+        // Tombol Adjustment / Hapus jika unit tidak ada di gudang (Unavailable)
+        let adjColHtml = `<span class="text-muted small">-</span>`;
+        if (!isAvail) {
+          if (isAdmin) {
+            adjColHtml = `
+              <button class="btn btn-sm btn-danger fw-bold" onclick='deleteUnitFromStockTake(${JSON.stringify(u)})' title="Hapus unit dari master & catat di log Adjustment">
+                <i class="bi bi-trash-fill me-1"></i>Adjustment Hapus
+              </button>
+            `;
+          } else {
+            adjColHtml = `
+              <span class="badge bg-warning-subtle text-dark border border-warning" title="Hubungi Admin untuk menghapus unit dari master">
+                <i class="bi bi-shield-lock me-1"></i>Perlu Adj. Admin
+              </span>
+            `;
+          }
+        }
+
+        return `
+          <tr class="${!isAvail ? 'row-unavailable' : ''}">
+            <td>${idx + 1}</td>
+            <td>
+              <div class="fw-bold text-primary">${u.kode}</div>
+              ${u.inTransit ? `<span class="badge badge-kirim" style="font-size:0.68rem;">In-Transit</span>` : ''}
+            </td>
+            <td>${u.jenis}</td>
+            <td class="text-center text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn ${isAvail ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setStockTakePresence('${u.kode}', 'Available')">
+                  <i class="bi bi-check-lg"></i> Available
+                </button>
+                <button type="button" class="btn ${!isAvail ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setStockTakePresence('${u.kode}', 'Unavailable')">
+                  <i class="bi bi-x-lg"></i> Unavailable
+                </button>
+              </div>
+            </td>
+            <td class="text-center text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn ${isGood ? 'btn-primary fw-bold' : 'btn-outline-primary'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${u.kode}', 'Good')">
+                  Good
+                </button>
+                <button type="button" class="btn ${!isGood && isAvail ? 'btn-warning fw-bold text-dark' : 'btn-outline-warning text-dark'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${u.kode}', 'Not Good')">
+                  Not Good
+                </button>
+              </div>
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm" value="${draft.catatan.replace(/"/g, '&quot;')}"
+                placeholder="${isAvail ? 'Catatan kondisi (opsional)...' : 'Alasan unit tidak ditemukan...'}"
+                oninput="setStockTakeNote('${u.kode}', this.value)">
+            </td>
+            <td class="text-center text-nowrap">${adjColHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      updateStockTakeSummary(units);
+    }
+
+    function setStockTakePresence(kode, statusFisik) {
+      if (!stockTakeDraft[kode]) stockTakeDraft[kode] = { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+      stockTakeDraft[kode].statusFisik = statusFisik;
+      if (statusFisik === 'Unavailable' && !stockTakeDraft[kode].catatan) {
+        stockTakeDraft[kode].catatan = 'Unit tidak ditemukan saat stock take';
+      }
+      renderStockTakeForm();
+    }
+
+    function setStockTakeCondition(kode, kondisi) {
+      if (!stockTakeDraft[kode]) stockTakeDraft[kode] = { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+      stockTakeDraft[kode].kondisi = kondisi;
+      renderStockTakeForm();
+    }
+
+    function setStockTakeNote(kode, val) {
+      if (!stockTakeDraft[kode]) stockTakeDraft[kode] = { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+      stockTakeDraft[kode].catatan = val;
+    }
+
+    function markAllStockTake(statusFisik) {
+      const units = getFilteredStockTakeUnits();
+      units.forEach(u => {
+        if (!stockTakeDraft[u.kode]) stockTakeDraft[u.kode] = { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+        stockTakeDraft[u.kode].statusFisik = statusFisik;
+      });
+      renderStockTakeForm();
+    }
+
+    function resetStockTakeDraft() {
+      stockTakeDraft = {};
+      renderStockTakeForm();
+    }
+
+    function updateStockTakeSummary(units) {
+      let avail = 0, unavail = 0, ng = 0;
+      units.forEach(u => {
+        const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good' };
+        if (d.statusFisik === 'Available') {
+          avail++;
+          if (d.kondisi === 'Not Good') ng++;
+        } else {
+          unavail++;
+        }
+      });
+      document.getElementById('stSummaryTotal').innerText = units.length;
+      document.getElementById('stSummaryAvail').innerText = avail;
+      document.getElementById('stSummaryUnavail').innerText = unavail;
+      document.getElementById('stSummaryNg').innerText = ng;
+    }
+
+    async function submitStockTakeBatch() {
+      const units = getFilteredStockTakeUnits();
+      if (!units.length) {
+        alert('Tidak ada unit untuk disimpan.');
+        return;
+      }
+
+      const wh = document.getElementById('stFilterWh').value;
+      if (!confirm(`Simpan hasil Stock Take untuk ${units.length} unit di gudang ${wh}?`)) return;
+
+      const btn = document.getElementById('btnSubmitStockTake');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan Stock Take...';
+
+      const items = units.map(u => {
+        const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+        return {
+          gudang: wh,
+          kode: u.kode,
+          jenisMhe: u.jenis,
+          statusFisik: d.statusFisik,
+          kondisi: d.statusFisik === 'Available' ? d.kondisi : 'Unavailable',
+          catatan: d.catatan || (d.statusFisik === 'Available' ? 'Sesuai fisik' : 'Tidak ada di gudang')
+        };
+      });
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'stock_take',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            items: items
+          })
+        });
+        alert(`Hasil Stock Take (${items.length} unit) berhasil disimpan secara real-time!`);
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Gagal menyimpan hasil Stock Take.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-cloud-check me-1"></i>Simpan Hasil Stock Take';
+      }
+    }
+
+    // Penghapusan unit dari hasil Stock Take (Hanya ADMIN & Otomatis tercatat di Adjustment_MHE)
+    async function deleteUnitFromStockTake(unit) {
+      if (currentUser.role !== 'ADMIN') {
+        alert('Hanya ADMIN yang dapat menghapus unit dari Master.');
+        return;
+      }
+
+      const defaultNote = (stockTakeDraft[unit.kode] && stockTakeDraft[unit.kode].catatan) || 'Unit tidak ditemukan saat Stock Take fisik';
+      const alasan = prompt(`ADJUSTMENT PENGHAPUSAN UNIT MASTER\n\nUnit: ${unit.kode} (${unit.jenis})\nGudang: ${unit.currentWarehouse}\n\nMasukkan alasan penghapusan (akan tercatat permanen di Log Adjustment):`, defaultNote);
+      if (alasan === null) return;
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'adjustment',
+            adjType: 'DELETE_UNIT',
+            fromStockTake: true,
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            masterRowIndex: unit.masterRowIndex || '',
+            kodeLama: unit.kode,
+            gudang: unit.currentWarehouse,
+            jenisMhe: unit.jenis,
+            qty: unit.qty || 1,
+            alasan: alasan.trim() || 'Unit tidak ditemukan saat Stock Take'
+          })
+        });
+        delete stockTakeDraft[unit.kode];
+        alert(`Unit ${unit.kode} berhasil dihapus dari Master dan aktivitasnya tercatat di Riwayat Adjustment.`);
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Gagal menghapus unit.');
+      }
+    }
+
+    function renderStockTakeHistory() {
+      const logs = appState.stockTakeLogs || [];
+      const tbody = document.getElementById('stockTakeHistoryBody');
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3 text-muted">Belum ada riwayat Stock Take.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = logs.slice(0, 100).map(l => {
+        const fisikBadge = l.statusFisik === 'Available'
+          ? `<span class="badge bg-success"><i class="bi bi-check-lg"></i> Available</span>`
+          : `<span class="badge bg-danger"><i class="bi bi-x-lg"></i> Unavailable</span>`;
+        const condBadge = l.statusFisik !== 'Available'
+          ? `<span class="text-muted">-</span>`
+          : (l.kondisi === 'Good' ? `<span class="badge bg-primary">Good</span>` : `<span class="badge badge-ng">Not Good</span>`);
+
+        return `
+          <tr>
+            <td>${l.timestamp}</td>
+            <td class="fw-bold">${l.gudang}</td>
+            <td class="fw-bold text-primary">${l.kode}</td>
+            <td>${l.jenisMhe}</td>
+            <td class="text-center">${fisikBadge}</td>
+            <td class="text-center">${condBadge}</td>
+            <td><small>${l.catatan || '-'}</small></td>
+            <td>${l.pic}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Print Form Stock Take Manual (Otomatis menyesuaikan Gudang & Jenis MHE yang dipilih)
+    function openStockTakePrintModal() {
+      const units = getFilteredStockTakeUnits();
+      const wh = document.getElementById('stFilterWh').value || '-';
+      const type = document.getElementById('stFilterType').value || 'Semua Jenis MHE';
+
+      document.getElementById('printModalTitle').innerText = `Print Form Stock Take Manual — ${wh}`;
+      document.getElementById('printSjSection').classList.add('d-none');
+      document.getElementById('printStockTakeSection').classList.remove('d-none');
+
+      document.getElementById('stPrintWh').innerText = wh;
+      document.getElementById('stPrintType').innerText = type;
+      document.getElementById('stPrintDate').innerText = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+      document.getElementById('stPrintPic').innerText = `( ${currentUser ? currentUser.nama : '......................'} )`;
+
+      const tbody = document.getElementById('stPrintTableBody');
+      if (!units.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3">Tidak ada unit pada filter ini.</td></tr>';
+      } else {
+        tbody.innerHTML = units.map((u, idx) => `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="fw-bold">${u.kode}</td>
+            <td>${u.jenis}</td>
+            <td class="text-center fs-6">&#9744;</td>
+            <td class="text-center fs-6">&#9744;</td>
+            <td class="text-center fs-6">&#9744;</td>
+            <td class="text-center fs-6">&#9744;</td>
+            <td></td>
+          </tr>
+        `).join('');
+      }
+
+      printModalObj.show();
+    }
+
     function exportToExcel() {
       const rows = appState.transactions.map(t => ({
         'Nomor SJMHE': t.noSjmhe, 'Timestamp': t.timestamp, 'Status': t.status,
@@ -2057,6 +2545,9 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Transaksi_MHE');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.unitInventory), 'Stok_Aktual_Unit');
+      if (appState.stockTakeLogs && appState.stockTakeLogs.length) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.stockTakeLogs), 'Log_Stock_Take');
+      }
       XLSX.writeFile(wb, `MHE_Executive_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
   </script>
