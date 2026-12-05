@@ -27,6 +27,8 @@
     .badge-terima { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
     .badge-repair { background-color: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
     .badge-ng { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-lost { background-color: #991b1b; color: #ffffff; border: 1px solid #7f1d1d; }
+    .row-lost { background-color: #fef2f2 !important; }
     .matrix-table th { font-size: 0.78rem; text-transform: uppercase; background-color: #f8fafc; white-space: nowrap; }
     .matrix-table td { font-size: 0.85rem; }
     .wh-link { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -169,6 +171,7 @@
             <i class="bi bi-arrow-left-right text-success"></i>
             <span>4. Transfer Unit MHE</span>
             <span class="badge bg-warning text-dark rounded-pill" id="navTransitBadge">0</span>
+            <span class="badge bg-danger rounded-pill d-none" id="navLostBadge" title="Unit Hilang (Lost)">0 Lost</span>
           </button>
           <button class="subpage-btn" id="nav-adjustment" onclick="navigateSubpage('adjustment')">
             <i class="bi bi-sliders text-warning"></i>
@@ -248,7 +251,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
             <h5 class="fw-bold mb-0">Dashboard Informatif & Ringkasan Aset MHE</h5>
-            <small class="text-muted">Monitoring distribusi stok real-time, unit in-transit, dan status Unit in Repair</small>
+            <small class="text-muted">Monitoring distribusi stok real-time, unit in-transit, unit lost, dan status Unit in Repair</small>
           </div>
           <button class="btn btn-primary btn-sm fw-bold" onclick="openWarehouseSidebar()">
             <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Detail Unit per Gudang
@@ -286,10 +289,10 @@
             </div>
           </div>
           <div class="col-6 col-md-4 col-xl-2">
-            <div class="card kpi-card p-3 border-start border-danger border-4 h-100" style="cursor:pointer;" onclick="navigateSubpage('condition')">
-              <small class="text-muted fw-bold" style="font-size:0.72rem;">NOT GOOD (PENDING)</small>
-              <h3 class="mb-0 mt-1 fw-bold text-danger" id="kpiNotGood">0</h3>
-              <small class="text-muted" style="font-size:0.75rem;">Perlu klik Repair &rarr;</small>
+            <div class="card kpi-card p-3 border-start border-danger border-4 h-100" style="cursor:pointer;" onclick="navigateSubpage('transfer')">
+              <small class="text-muted fw-bold" style="font-size:0.72rem;">UNIT HILANG (LOST)</small>
+              <h3 class="mb-0 mt-1 fw-bold text-danger" id="kpiLost">0</h3>
+              <small class="text-muted" style="font-size:0.75rem;">Selisih kirim &rarr;</small>
             </div>
           </div>
           <div class="col-6 col-md-4 col-xl-2">
@@ -340,7 +343,7 @@
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
               <span class="section-title"><i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i>SUMMARY MATRIX STOK MHE PER GUDANG (REAL-TIME)</span>
-              <p class="text-muted small mb-0">Klik nama gudang pada header kolom untuk membuka rincian ID unit.</p>
+              <p class="text-muted small mb-0">Klik nama gudang pada header kolom untuk membuka rincian ID unit (unit dengan status LOST otomatis dikecualikan dari stok gudang).</p>
             </div>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">Live Sync Spreadsheet</span>
           </div>
@@ -372,10 +375,11 @@
                 <option value="">Semua Jenis MHE</option>
               </select>
               <select id="masterFilterCond" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
-                <option value="">Semua Kondisi</option>
+                <option value="">Semua Status / Kondisi</option>
                 <option value="Good">Good</option>
                 <option value="Not Good">Not Good</option>
                 <option value="In Repair">In Repair</option>
+                <option value="Lost">Hilang (Lost)</option>
               </select>
               <input type="text" id="masterSearch" class="form-control form-control-sm" style="width:200px;" placeholder="Cari ID Code Unit..." onkeyup="renderMasterPage()">
               <button class="btn btn-outline-success btn-sm" onclick="exportMasterExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export Master</button>
@@ -473,7 +477,7 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN & PENERIMAAN)          -->
+      <!-- SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN, PENERIMAAN & LOST)    -->
       <!-- =================================================================== -->
       <section id="subpage-transfer" class="subpage-section d-none">
         <div class="row g-3 mb-4">
@@ -494,7 +498,7 @@
               <div>
                 <span class="badge badge-terima mb-1">INBOUND / PENERIMAAN</span>
                 <h5 class="fw-bold mb-1">Transaksi Penerimaan MHE</h5>
-                <small class="text-muted">Konfirmasi penerimaan unit & upload bukti PDF Penerimaan</small>
+                <small class="text-muted">Konfirmasi penerimaan unit (selisih unit otomatis berstatus Lost)</small>
               </div>
               <button class="btn btn-success fw-bold" onclick="openFormModal('Penerimaan')">
                 <i class="bi bi-box-arrow-in-down me-1"></i>+ Penerimaan
@@ -503,6 +507,37 @@
           </div>
         </div>
 
+        <!-- PANEL MONITORING UNIT HILANG (LOST) -->
+        <div class="card-box mb-4 border-danger border-2" id="lostUnitsPanel" style="background-color:#fffafa;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <div>
+              <span class="section-title text-danger">
+                <i class="bi bi-exclamation-octagon-fill me-2"></i>Unit Hilang / Tidak Sampai di Penerima (Status: LOST)
+              </span>
+              <p class="text-muted small mb-0">
+                Unit di bawah ini tidak ditemukan saat penerimaan (tidak berada di stok gudang pengirim maupun penerima). Klik <strong>Unit Ditemukan</strong> untuk mengarahkan ke opsi Adjustment pemulihan stok.
+              </p>
+            </div>
+            <span class="badge badge-lost fs-6 px-3 py-2" id="badgeLostCount">0 Unit Lost</span>
+          </div>
+          <div class="table-responsive" style="max-height: 240px;">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.85rem;">
+              <thead class="table-danger">
+                <tr>
+                  <th>ID Code Unit</th>
+                  <th>Jenis MHE</th>
+                  <th>No. SJMHE Terkait</th>
+                  <th>Rute Pengiriman</th>
+                  <th>Lokasi Sistem</th>
+                  <th class="text-center">Aksi Pemulihan</th>
+                </tr>
+              </thead>
+              <tbody id="lostUnitsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PANEL PENGIRIMAN IN-TRANSIT -->
         <div class="card-box mb-4 border-warning" id="openTransitPanel">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="section-title text-warning-emphasis"><i class="bi bi-hourglass-split me-2 text-warning"></i>Pengiriman In-Transit (Menunggu Konfirmasi Penerimaan)</span>
@@ -518,14 +553,16 @@
           </div>
         </div>
 
+        <!-- TABEL RIWAYAT TRANSAKSI -->
         <div class="card-box">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-            <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman & Penerimaan SJMHE</span>
+            <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman, Penerimaan & Lost SJMHE</span>
             <div class="d-flex flex-wrap gap-2">
               <select id="filterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
-                <option value="">Semua Transaksi (Kirim & Terima)</option>
+                <option value="">Semua Transaksi</option>
                 <option value="Pengiriman">Transaksi Pengiriman</option>
                 <option value="Penerimaan">Transaksi Penerimaan</option>
+                <option value="Lost">Status Hilang (Lost)</option>
               </select>
               <select id="filterWarehouse" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
                 <option value="">Semua Gudang</option>
@@ -543,13 +580,13 @@
               <thead class="table-light">
                 <tr>
                   <th>No. SJMHE</th>
-                  <th>Jenis Transaksi</th>
+                  <th>Status / Jenis</th>
                   <th>Rute Gudang</th>
                   <th>Jenis & ID Code Unit</th>
                   <th>Checker & Waktu</th>
                   <th class="text-center">PDF Pengiriman</th>
                   <th class="text-center">PDF Penerimaan</th>
-                  <th class="text-center" style="min-width: 135px;">Aksi</th>
+                  <th class="text-center" style="min-width: 155px;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="txTableBody"></tbody>
@@ -567,20 +604,38 @@
         </div>
 
         <div id="adjAdminContent">
-          <div class="card-box mb-4 border-start border-warning border-4">
-            <div class="mb-3">
-              <span class="section-title"><i class="bi bi-plus-circle-fill me-2 text-warning"></i>Input Adjustment Penambahan Unit Baru</span>
-              <p class="text-muted small mb-0">Tambahkan unit MHE baru ke master gudang dan klik <strong>Posting</strong> untuk langsung menyimpannya ke database.</p>
+          <!-- BANNER NOTIFIKASI JIKA DIARAHKAN DARI TOMBOL "UNIT DITEMUKAN" -->
+          <div id="foundUnitBanner" class="alert alert-success border-success border-2 d-none mb-4">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <h6 class="fw-bold mb-1"><i class="bi bi-search-heart-fill me-2"></i>Pemulihan Unit Hilang (Unit Ditemukan)</h6>
+                <p class="small mb-0" id="foundUnitBannerText">Silakan pilih gudang aktual tempat unit ditemukan lalu klik <strong>Posting Pemulihan Unit</strong>.</p>
+              </div>
+              <button type="button" class="btn-close" onclick="cancelFoundUnitMode()"></button>
+            </div>
+          </div>
+
+          <div class="card-box mb-4 border-start border-warning border-4" id="adjAddCard">
+            <div class="mb-3 d-flex justify-content-between align-items-center">
+              <div>
+                <span class="section-title" id="adjFormTitle"><i class="bi bi-plus-circle-fill me-2 text-warning"></i>Input Adjustment Penambahan Unit Baru</span>
+                <p class="text-muted small mb-0" id="adjFormSubtitle">Tambahkan unit MHE baru ke master gudang dan klik <strong>Posting</strong> untuk langsung menyimpannya ke database.</p>
+              </div>
+              <button type="button" id="btnCancelFoundMode" class="btn btn-sm btn-outline-secondary d-none" onclick="cancelFoundUnitMode()">
+                Mode Tambah Baru
+              </button>
             </div>
             <form id="adjAddForm" onsubmit="submitAddAdjustment(event)">
+              <input type="hidden" id="adjFormMode" value="ADD">
+              <input type="hidden" id="adjFoundSjmhe" value="">
               <div class="row g-3 align-items-end">
                 <div class="col-md-3">
-                  <label class="form-label fw-bold small">Gudang Penempatan</label>
+                  <label class="form-label fw-bold small" id="adjGudangLabel">Gudang Penempatan</label>
                   <select class="form-select" id="adjAddGudang" required></select>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label fw-bold small">ID Code Unit</label>
-                  <input type="text" class="form-control" id="adjAddKode" placeholder="Contoh: RLP-160" required>
+                  <input type="text" class="form-control fw-bold" id="adjAddKode" placeholder="Contoh: RLP-160" required>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label fw-bold small">Nama / Jenis MHE</label>
@@ -632,8 +687,11 @@
           </div>
 
           <div class="card-box">
-            <span class="section-title d-block mb-3"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Posting Adjustment</span>
-            <div class="table-responsive" style="max-height: 260px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="section-title"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Posting Adjustment</span>
+              <small class="text-muted">Admin dapat menghapus baris aktivitas riwayat adjustment.</small>
+            </div>
+            <div class="table-responsive" style="max-height: 290px;">
               <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.85rem;">
                 <thead class="table-light">
                   <tr>
@@ -645,6 +703,7 @@
                     <th>Nama MHE</th>
                     <th class="text-center">Qty</th>
                     <th>PIC & Keterangan</th>
+                    <th class="text-center admin-adj-col">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="adjHistoryBody"></tbody>
@@ -880,7 +939,7 @@
           </div>
           <div class="modal-footer justify-content-between">
             <button type="button" class="btn btn-outline-danger btn-sm" id="btnDeleteMasterUnit" onclick="submitDeleteMasterUnit()">
-              <i class="bi bi-trash me-1"></i>Hapus Unit
+              <i class="bi bi-trash me-1"></i>Hapus Unit Permanen
             </button>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
@@ -944,7 +1003,7 @@
               </div>
 
               <div class="col-md-9">
-                <label class="form-label fw-bold small">Daftar ID Code Unit Terpilih (Bisa Multi-Jenis MHE)</label>
+                <label class="form-label fw-bold small">Daftar ID Code Unit Terpilih (Hapus chip unit jika tidak sampai di tujuan)</label>
                 <div id="selectedUnitsChips" class="d-flex flex-wrap gap-1 mb-2"></div>
                 <input type="text" class="form-control bg-light" id="kodeUnit" required placeholder="Pilih ID unit dari dropdown di atas..." oninput="onManualKodeUnitInput()">
               </div>
@@ -1183,7 +1242,7 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwbB0SbHQ7MsTMxqC27O-W2j1smB5OeqNpUQ5wxJqlpVgVCe3kW-i_AwM_PQPej8Ovo/exec';
 
-    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [] };
+    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], lostUnits: [], transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [] };
     let currentUser = null;
     let selectedCodes = [];
     let currentEditingTx = null;
@@ -1339,10 +1398,20 @@
 
     function updateNavBadges() {
       const inv = appState.unitInventory || [];
-      const repairCount = inv.filter(u => u.inRepair).length;
-      const transitCount = inv.filter(u => u.inTransit).length;
+      const repairCount = inv.filter(u => u.inRepair && !u.isLost).length;
+      const transitCount = inv.filter(u => u.inTransit && !u.isLost).length;
+      const lostCount = inv.filter(u => u.isLost).length;
+
       document.getElementById('navRepairBadge').innerText = repairCount;
       document.getElementById('navTransitBadge').innerText = transitCount;
+
+      const lostBadge = document.getElementById('navLostBadge');
+      if (lostCount > 0) {
+        lostBadge.innerText = `${lostCount} Lost`;
+        lostBadge.classList.remove('d-none');
+      } else {
+        lostBadge.classList.add('d-none');
+      }
     }
 
     function populateDropdowns() {
@@ -1392,14 +1461,19 @@
 
       box.innerHTML = matches.map(u => {
         let condBadge = `<span class="badge bg-success">Good</span>`;
-        if (u.inRepair) condBadge = `<span class="badge badge-repair">In Repair</span>`;
+        if (u.isLost) condBadge = `<span class="badge badge-lost">LOST</span>`;
+        else if (u.inRepair) condBadge = `<span class="badge badge-repair">In Repair</span>`;
         else if (u.condition === 'Not Good') condBadge = `<span class="badge badge-ng">Not Good</span>`;
 
+        const onClickAction = u.isLost
+          ? `navigateSubpage('transfer'); document.getElementById('unitSearchResults').classList.add('d-none');`
+          : `openWarehouseSidebar('${u.currentWarehouse}', '${u.kode}')`;
+
         return `
-          <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="cursor:pointer;" onclick="openWarehouseSidebar('${u.currentWarehouse}', '${u.kode}')">
+          <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="cursor:pointer;" onclick="${onClickAction}">
             <div>
               <div class="fw-bold text-primary small">${u.kode} <span class="text-dark fw-normal">- ${u.jenis}</span></div>
-              <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${u.currentWarehouse}</strong></small>
+              <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${u.isLost ? 'LOST (' + (u.lostRoute || '-') + ')' : u.currentWarehouse}</strong></small>
             </div>
             <div class="text-end">${condBadge}</div>
           </div>
@@ -1410,7 +1484,7 @@
 
     function openWarehouseSidebar(warehouseName, highlightCode = '') {
       const targetWh = warehouseName || appState.warehouses[0];
-      if (!targetWh) return;
+      if (!targetWh || targetWh === 'LOST') return;
       document.getElementById('sidebarWarehouseSelect').value = targetWh;
       document.getElementById('sbSearchCode').value = highlightCode;
       document.getElementById('unitSearchResults').classList.add('d-none');
@@ -1420,7 +1494,7 @@
 
     function renderSidebarContent() {
       const wh = document.getElementById('sidebarWarehouseSelect').value;
-      const unitsInWh = (appState.unitInventory || []).filter(u => u.currentWarehouse === wh);
+      const unitsInWh = (appState.unitInventory || []).filter(u => u.currentWarehouse === wh && !u.isLost);
 
       const standbyUnits = unitsInWh.filter(u => !u.inTransit && !u.inRepair);
       const transitUnits = unitsInWh.filter(u => u.inTransit);
@@ -1454,7 +1528,7 @@
       const wh = document.getElementById('sidebarWarehouseSelect').value;
       const codeQuery = document.getElementById('sbSearchCode').value.trim().toLowerCase();
       const availUnits = (appState.unitInventory || []).filter(u =>
-        u.currentWarehouse === wh && !u.inTransit && !u.inRepair &&
+        u.currentWarehouse === wh && !u.inTransit && !u.inRepair && !u.isLost &&
         (!codeQuery || u.kode.toLowerCase().includes(codeQuery) || u.jenis.toLowerCase().includes(codeQuery))
       ).sort((a, b) => a.kode.localeCompare(b.kode));
 
@@ -1488,16 +1562,17 @@
     function renderExecutiveDashboard() {
       const inv = appState.unitInventory || [];
       const totalMaster = inv.reduce((acc, item) => acc + (Number(item.qty) || 1), 0);
-      const inTransitUnits = inv.filter(u => u.inTransit).length;
-      const inRepairUnits = inv.filter(u => u.inRepair);
-      const notGoodPending = inv.filter(u => u.condition === 'Not Good' && !u.inRepair).length;
-      const standbyGood = Math.max(0, totalMaster - inTransitUnits - inRepairUnits.length - notGoodPending);
+      const inTransitUnits = inv.filter(u => u.inTransit && !u.isLost).length;
+      const inRepairUnits = inv.filter(u => u.inRepair && !u.isLost);
+      const lostUnits = inv.filter(u => u.isLost);
+      const notGoodPending = inv.filter(u => u.condition === 'Not Good' && !u.inRepair && !u.isLost).length;
+      const standbyGood = Math.max(0, totalMaster - inTransitUnits - inRepairUnits.length - lostUnits.length - notGoodPending);
 
       document.getElementById('kpiMaster').innerText = totalMaster.toLocaleString('id-ID');
       document.getElementById('kpiStandby').innerText = standbyGood.toLocaleString('id-ID');
       document.getElementById('kpiTransit').innerText = inTransitUnits.toLocaleString('id-ID');
       document.getElementById('kpiInRepair').innerText = inRepairUnits.length;
-      document.getElementById('kpiNotGood').innerText = notGoodPending;
+      document.getElementById('kpiLost').innerText = lostUnits.length;
       document.getElementById('dashRepairBadge').innerText = `${inRepairUnits.length} Unit`;
 
       const repairBody = document.getElementById('dashInRepairBody');
@@ -1538,7 +1613,7 @@
       });
 
       inv.forEach(u => {
-        if (!u.inTransit && !u.inRepair && matrix[u.jenis] && matrix[u.jenis][u.currentWarehouse] !== undefined) {
+        if (!u.inTransit && !u.inRepair && !u.isLost && matrix[u.jenis] && matrix[u.jenis][u.currentWarehouse] !== undefined) {
           matrix[u.jenis][u.currentWarehouse] += (u.qty || 1);
           colTotals[u.currentWarehouse] += (u.qty || 1);
           catTotals[u.jenis] += (u.qty || 1);
@@ -1613,7 +1688,7 @@
       const q = document.getElementById('masterSearch').value.trim().toLowerCase();
 
       const filtered = (appState.unitInventory || []).filter(u => {
-        const unitCond = u.inRepair ? 'In Repair' : u.condition;
+        const unitCond = u.isLost ? 'Lost' : (u.inRepair ? 'In Repair' : u.condition);
         return (!wh || u.currentWarehouse === wh) &&
                (!type || u.jenis === type) &&
                (!cond || unitCond === cond) &&
@@ -1627,21 +1702,29 @@
       }
 
       tbody.innerHTML = filtered.map((u, idx) => {
-        const mutasiBadge = u.inTransit
+        let mutasiBadge = u.inTransit
           ? `<span class="badge badge-kirim">In-Transit (${u.lastSjmhe})</span>`
           : `<span class="badge badge-terima">Standby di Gudang</span>`;
+        if (u.isLost) {
+          mutasiBadge = `<span class="badge badge-lost"><i class="bi bi-exclamation-triangle-fill me-1"></i>LOST (${u.lostFromSjmhe || '-'})</span>`;
+        }
 
         let condBadge = `<span class="badge bg-success">Good</span>`;
-        if (u.inRepair) condBadge = `<span class="badge badge-repair"><i class="bi bi-tools me-1"></i>Unit in Repair</span>`;
+        if (u.isLost) condBadge = `<span class="badge badge-lost">Hilang (Lost)</span>`;
+        else if (u.inRepair) condBadge = `<span class="badge badge-repair"><i class="bi bi-tools me-1"></i>Unit in Repair</span>`;
         else if (u.condition === 'Not Good') condBadge = `<span class="badge badge-ng">Not Good</span>`;
 
+        const lokasiHtml = u.isLost
+          ? `<span class="badge badge-lost">LOST</span> <small class="text-muted">(${u.lostRoute || '-'})</small>`
+          : `<span class="fw-bold">${u.currentWarehouse}</span>`;
+
         return `
-          <tr>
+          <tr class="${u.isLost ? 'row-lost' : ''}">
             <td>${idx + 1}</td>
             <td class="fw-bold text-primary">${u.kode}</td>
             <td class="fw-semibold">${u.jenis}</td>
             <td>${u.openingWarehouse || '-'}</td>
-            <td class="fw-bold">${u.currentWarehouse}</td>
+            <td>${lokasiHtml}</td>
             <td>${mutasiBadge}</td>
             <td>${condBadge}</td>
             <td class="text-center fw-bold">${u.qty}</td>
@@ -1656,9 +1739,9 @@
         'ID Code MHE': u.kode,
         'Jenis MHE': u.jenis,
         'Gudang Awal': u.openingWarehouse,
-        'Lokasi Terkini': u.currentWarehouse,
-        'Status Mutasi': u.inTransit ? 'In-Transit' : 'Standby',
-        'Kondisi': u.inRepair ? 'In Repair' : u.condition,
+        'Lokasi Terkini': u.isLost ? 'LOST' : u.currentWarehouse,
+        'Status Mutasi': u.isLost ? `LOST (${u.lostRoute})` : (u.inTransit ? 'In-Transit' : 'Standby'),
+        'Kondisi': u.isLost ? 'Lost' : (u.inRepair ? 'In Repair' : u.condition),
         'Catatan Kondisi': u.repairNote || '-',
         'Qty': u.qty
       }));
@@ -1671,7 +1754,7 @@
     // SUB-HALAMAN 3: UPDATE CONDITION (GOOD / NOT GOOD) & REPAIR
     // =========================================================
     function renderConditionPage() {
-      const inv = appState.unitInventory || [];
+      const inv = (appState.unitInventory || []).filter(u => !u.isLost);
       const repairUnits = inv.filter(u => u.inRepair).sort((a, b) => a.kode.localeCompare(b.kode));
 
       document.getElementById('condRepairCountBadge').innerText = `${repairUnits.length} Unit in Repair`;
@@ -1822,9 +1905,34 @@
     }
 
     // =========================================================
-    // SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN & PENERIMAAN)
+    // SUB-HALAMAN 4: TRANSFER UNIT MHE (PENGIRIMAN, PENERIMAAN & LOST)
     // =========================================================
     function renderTransactions() {
+      // 1. Render Daftar Unit Hilang (LOST)
+      const lostUnits = (appState.unitInventory || []).filter(u => u.isLost);
+      document.getElementById('badgeLostCount').innerText = `${lostUnits.length} Unit Lost`;
+      const lostBody = document.getElementById('lostUnitsTableBody');
+
+      if (!lostUnits.length) {
+        lostBody.innerHTML = '<tr><td colspan="6" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>Tidak ada unit berstatus hilang (Lost).</td></tr>';
+      } else {
+        lostBody.innerHTML = lostUnits.map(u => `
+          <tr class="row-lost">
+            <td class="fw-bold text-danger">${u.kode}</td>
+            <td class="fw-semibold">${u.jenis}</td>
+            <td class="fw-bold text-primary">${u.lostFromSjmhe || u.lastSjmhe || '-'}</td>
+            <td>${u.lostRoute || '-'}</td>
+            <td><span class="badge badge-lost">LOST (Tidak di Pengirim/Penerima)</span></td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-warning fw-bold py-0 px-2" onclick="arahkanUnitDitemukan('${u.kode}', '${u.jenis}', '${u.lostFromSjmhe || u.lastSjmhe || ''}', '${u.lostRoute || ''}')">
+                <i class="bi bi-search-heart me-1"></i>Unit Ditemukan
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // 2. Render Pengiriman In-Transit
       const sjMap = {};
       appState.transactions.forEach(tx => {
         if (!sjMap[tx.noSjmhe]) sjMap[tx.noSjmhe] = { kirim: null, terima: null };
@@ -1856,6 +1964,7 @@
         `).join('');
       }
 
+      // 3. Render Tabel Riwayat Transaksi (Pengiriman, Penerimaan & Lost)
       const search = document.getElementById('searchInput').value.toLowerCase();
       const statusFilter = document.getElementById('filterStatus').value;
       const whFilter = document.getElementById('filterWarehouse').value;
@@ -1879,6 +1988,33 @@
 
       tbody.innerHTML = filtered.map(tx => {
         const isAdmin = currentUser.role === 'ADMIN';
+        const isLostRow = tx.status === 'Lost';
+
+        let statusBadge = `<span class="badge ${tx.status === 'Pengiriman' ? 'badge-kirim' : 'badge-terima'}">${tx.status}</span>`;
+        if (isLostRow) {
+          statusBadge = `<span class="badge badge-lost"><i class="bi bi-exclamation-octagon-fill me-1"></i>HILANG (LOST)</span>`;
+        }
+
+        const missingAlertHtml = (tx.missingUnits && tx.missingUnits.length > 0)
+          ? `<div class="mt-1"><span class="badge badge-lost">Selisih Hilang: ${tx.missingUnits.join(', ')}</span></div>`
+          : '';
+
+        let foundBtnHtml = '';
+        if (isLostRow) {
+          const codesInTx = String(tx.kodeUnit || '').split(',').map(c => c.trim()).filter(Boolean);
+          const stillLostCodes = codesInTx.filter(c =>
+            (appState.unitInventory || []).some(u => u.kode.toLowerCase() === c.toLowerCase() && u.isLost)
+          );
+          if (stillLostCodes.length > 0) {
+            const firstCode = stillLostCodes[0];
+            foundBtnHtml = `<button class="btn btn-sm btn-warning fw-bold me-1 py-0 px-2" onclick="arahkanUnitDitemukan('${firstCode}', '${tx.jenisMhe}', '${tx.noSjmhe}', '${tx.pengirim} → ${tx.penerima}')" title="Pulihkan unit ditemukan ke Adjustment">
+              <i class="bi bi-search-heart me-1"></i>Unit Ditemukan
+            </button>`;
+          } else {
+            foundBtnHtml = `<span class="badge bg-success-subtle text-success border border-success me-1">Sudah Ditemukan</span>`;
+          }
+        }
+
         const editBtn = isAdmin
           ? `<button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(tx)})' title="Revisi / Upload PDF"><i class="bi bi-pencil-square"></i></button>`
           : '';
@@ -1899,21 +2035,85 @@
           ? grouped.map(g => `${g.jenis} (${g.qty})`).join(', ')
           : `${tx.jenisMhe} (${tx.qty})`;
 
-        return `<tr>
+        return `<tr class="${isLostRow ? 'row-lost' : ''}">
           <td class="fw-bold text-primary">${tx.noSjmhe}</td>
-          <td><span class="badge ${tx.status === 'Pengiriman' ? 'badge-kirim' : 'badge-terima'}">${tx.status}</span></td>
+          <td>${statusBadge}</td>
           <td>${tx.pengirim} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${tx.penerima}</td>
-          <td><div class="fw-semibold">${jenisSummary}</div><small class="text-muted">${tx.kodeUnit}</small></td>
+          <td>
+            <div class="fw-semibold">${jenisSummary}</div>
+            <small class="text-muted">${tx.kodeUnit}</small>
+            ${missingAlertHtml}
+          </td>
           <td><div>${tx.checker}</div><small class="text-muted">${tx.timestamp}</small></td>
           <td class="text-center">${btnPdfKirim}</td>
           <td class="text-center">${btnPdfTerima}</td>
           <td class="text-center text-nowrap">
+            ${foundBtnHtml}
             <button class="btn btn-sm btn-outline-dark me-1" onclick='openPrintModal(${JSON.stringify(tx)})' title="Print SJ"><i class="bi bi-printer"></i></button>
             ${editBtn}
             ${deleteBtn}
           </td>
         </tr>`;
       }).join('');
+    }
+
+    // Mengarahkan unit hilang ke Sub-Halaman Adjustment Unit dengan form terisi otomatis
+    function arahkanUnitDitemukan(kodeUnit, jenisMhe, noSjmhe, rute) {
+      if (currentUser.role !== 'ADMIN') {
+        alert(`Unit ${kodeUnit} ditemukan! Silakan hubungi ADMIN untuk memposting pemulihan stok unit ini di menu 5. Adjustment Unit.`);
+        return;
+      }
+
+      navigateSubpage('adjustment');
+
+      let targetWh = '';
+      if (rute && rute.includes('→')) {
+        targetWh = rute.split('→')[1].trim();
+      }
+
+      const unitObj = (appState.unitInventory || []).find(u => u.kode.toLowerCase() === kodeUnit.toLowerCase());
+      const resolvedJenis = (unitObj && unitObj.jenis) ? unitObj.jenis : (jenisMhe || 'New Roller Pallet');
+
+      document.getElementById('adjFormMode').value = 'FOUND_UNIT';
+      document.getElementById('adjFoundSjmhe').value = noSjmhe || '';
+      document.getElementById('adjAddKode').value = kodeUnit;
+      document.getElementById('adjAddKode').readOnly = true;
+      document.getElementById('adjAddJenis').value = resolvedJenis;
+      document.getElementById('adjAddQty').value = 1;
+      document.getElementById('adjAddAlasan').value = `Unit ditemukan kembali (eks selisih pengiriman ${noSjmhe || ''})`;
+
+      if (targetWh && appState.warehouses.includes(targetWh)) {
+        document.getElementById('adjAddGudang').value = targetWh;
+      }
+
+      document.getElementById('foundUnitBanner').classList.remove('d-none');
+      document.getElementById('foundUnitBannerText').innerHTML =
+        `Unit <strong>${kodeUnit}</strong> (${resolvedJenis}) sebelumnya berstatus <strong>LOST</strong> pada pengiriman <strong>${noSjmhe || '-'}</strong> (${rute || '-'}). Pilih lokasi gudang tempat unit ditemukan di bawah ini lalu klik <strong>Posting Pemulihan Unit</strong>.`;
+
+      document.getElementById('adjFormTitle').innerHTML = `<i class="bi bi-search-heart-fill me-2 text-success"></i>Adjustment Pemulihan Unit Ditemukan: ${kodeUnit}`;
+      document.getElementById('adjFormSubtitle').innerText = 'Tentukan gudang aktual tempat unit ditemukan untuk mengembalikan stok dari status LOST.';
+      document.getElementById('adjGudangLabel').innerText = 'Gudang Ditemukan (Lokasi Aktual)';
+      document.getElementById('btnPostingAdd').className = 'btn btn-success fw-bold w-100';
+      document.getElementById('btnPostingAdd').innerHTML = '<i class="bi bi-check-circle me-1"></i>Posting Pemulihan';
+      document.getElementById('btnCancelFoundMode').classList.remove('d-none');
+
+      document.getElementById('adjAddCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelFoundUnitMode() {
+      document.getElementById('adjFormMode').value = 'ADD';
+      document.getElementById('adjFoundSjmhe').value = '';
+      document.getElementById('adjAddForm').reset();
+      document.getElementById('adjAddKode').readOnly = false;
+      document.getElementById('adjAddQty').value = 1;
+
+      document.getElementById('foundUnitBanner').classList.add('d-none');
+      document.getElementById('adjFormTitle').innerHTML = '<i class="bi bi-plus-circle-fill me-2 text-warning"></i>Input Adjustment Penambahan Unit Baru';
+      document.getElementById('adjFormSubtitle').innerText = 'Tambahkan unit MHE baru ke master gudang dan klik Posting untuk langsung menyimpannya ke database.';
+      document.getElementById('adjGudangLabel').innerText = 'Gudang Penempatan';
+      document.getElementById('btnPostingAdd').className = 'btn btn-warning fw-bold w-100';
+      document.getElementById('btnPostingAdd').innerHTML = '<i class="bi bi-send-check me-1"></i>Posting';
+      document.getElementById('btnCancelFoundMode').classList.add('d-none');
     }
 
     function onWarehouseOrTypeChange() {
@@ -1931,6 +2131,7 @@
       const picker = document.getElementById('unitPicker');
 
       const available = (appState.unitInventory || []).filter(u => {
+        if (u.isLost) return false;
         const matchWh = u.currentWarehouse === whPengirim;
         const matchTransit = (status === 'Pengiriman') ? (!u.inTransit && !u.inRepair) : u.inTransit;
         const matchType = !selectedType || u.jenis === selectedType;
@@ -2221,42 +2422,89 @@
         (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q))
       ).sort((a, b) => a.kode.localeCompare(b.kode));
 
-      document.getElementById('adjMasterTableBody').innerHTML = filtered.map((u, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td class="fw-bold text-primary">${u.kode}</td>
-          <td>${u.jenis}</td>
-          <td>${u.openingWarehouse || '-'}</td>
-          <td><span class="badge ${u.inTransit ? 'badge-kirim' : 'badge-terima'}">${u.currentWarehouse}</span></td>
-          <td class="text-center fw-bold">${u.qty}</td>
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-primary" onclick='openAdjEditModal(${JSON.stringify(u)})'>
-              <i class="bi bi-pencil-square me-1"></i>Revisi ID / Data
-            </button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data.</td></tr>';
+      document.getElementById('adjMasterTableBody').innerHTML = filtered.map((u, idx) => {
+        let locBadge = `<span class="badge ${u.inTransit ? 'badge-kirim' : 'badge-terima'}">${u.currentWarehouse}</span>`;
+        if (u.isLost) locBadge = `<span class="badge badge-lost">LOST</span>`;
+
+        return `
+          <tr class="${u.isLost ? 'row-lost' : ''}">
+            <td>${idx + 1}</td>
+            <td class="fw-bold text-primary">${u.kode}</td>
+            <td>${u.jenis}</td>
+            <td>${u.openingWarehouse || '-'}</td>
+            <td>${locBadge}</td>
+            <td class="text-center fw-bold">${u.qty}</td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-outline-primary" onclick='openAdjEditModal(${JSON.stringify(u)})'>
+                <i class="bi bi-pencil-square me-1"></i>Revisi ID / Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data.</td></tr>';
     }
 
     function renderAdjustmentHistory() {
       const adjs = appState.adjustments || [];
-      document.getElementById('adjHistoryBody').innerHTML = adjs.map(a => `
-        <tr>
-          <td>${a.timestamp}</td>
-          <td><span class="badge ${a.tipe.includes('PENAMBAHAN') ? 'bg-success' : (a.tipe.includes('HAPUS') ? 'bg-danger' : 'bg-primary')}">${a.tipe}</span></td>
-          <td class="fw-bold">${a.gudang}</td>
-          <td class="text-muted">${a.kodeLama}</td>
-          <td class="fw-bold text-primary">${a.kodeBaru}</td>
-          <td>${a.jenisMhe}</td>
-          <td class="text-center fw-bold">${a.qty}</td>
-          <td>${a.picAndNote}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="8" class="text-center py-3 text-muted">Belum ada riwayat adjustment.</td></tr>';
+      const isAdmin = currentUser && currentUser.role === 'ADMIN';
+
+      document.getElementById('adjHistoryBody').innerHTML = adjs.map(a => {
+        let badgeClass = 'bg-primary';
+        if (a.tipe.includes('PENAMBAHAN') || a.tipe.includes('DITEMUKAN')) badgeClass = 'bg-success';
+        else if (a.tipe.includes('HAPUS')) badgeClass = 'bg-danger';
+
+        const delBtnHtml = isAdmin
+          ? `<td class="text-center">
+               <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick='confirmDeleteAdjustmentLog(${JSON.stringify(a)})' title="Hapus Aktivitas Riwayat Adjustment">
+                 <i class="bi bi-trash"></i>
+               </button>
+             </td>`
+          : '';
+
+        return `
+          <tr>
+            <td>${a.timestamp}</td>
+            <td><span class="badge ${badgeClass}">${a.tipe}</span></td>
+            <td class="fw-bold">${a.gudang}</td>
+            <td class="text-muted">${a.kodeLama}</td>
+            <td class="fw-bold text-primary">${a.kodeBaru}</td>
+            <td>${a.jenisMhe}</td>
+            <td class="text-center fw-bold">${a.qty}</td>
+            <td>${a.picAndNote}</td>
+            ${delBtnHtml}
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="${isAdmin ? 9 : 8}" class="text-center py-3 text-muted">Belum ada riwayat adjustment.</td></tr>`;
+    }
+
+    async function confirmDeleteAdjustmentLog(adj) {
+      if (!currentUser || currentUser.role !== 'ADMIN') {
+        alert('Hanya ADMIN yang dapat menghapus aktivitas riwayat adjustment.');
+        return;
+      }
+      if (!confirm(`Hapus aktivitas riwayat "${adj.tipe}" untuk unit ${adj.kodeBaru !== '-' ? adj.kodeBaru : adj.kodeLama} (${adj.timestamp})?`)) return;
+
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_adjustment',
+          authUser: currentUser.username,
+          authPass: currentUser.pass,
+          rowIndex: adj.rowIndex,
+          adjId: adj.id
+        })
+      });
+      setTimeout(loadData, 1200);
     }
 
     async function submitAddAdjustment(e) {
       e.preventDefault();
       const btn = document.getElementById('btnPostingAdd');
+      const mode = document.getElementById('adjFormMode').value || 'ADD';
+      const kodeVal = document.getElementById('adjAddKode').value.trim();
+
       btn.disabled = true;
       btn.innerText = 'Posting...';
 
@@ -2266,18 +2514,20 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'adjustment',
-          adjType: 'ADD',
+          adjType: mode,
           authUser: currentUser.username,
           authPass: currentUser.pass,
+          noSjmhe: document.getElementById('adjFoundSjmhe').value,
           gudang: document.getElementById('adjAddGudang').value,
-          kodeBaru: document.getElementById('adjAddKode').value.trim(),
+          kodeLama: kodeVal,
+          kodeBaru: kodeVal,
           jenisMhe: document.getElementById('adjAddJenis').value.trim(),
           qty: Number(document.getElementById('adjAddQty').value) || 1,
           alasan: document.getElementById('adjAddAlasan').value.trim()
         })
       });
-      document.getElementById('adjAddForm').reset();
-      document.getElementById('adjAddQty').value = 1;
+
+      cancelFoundUnitMode();
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-send-check me-1"></i>Posting';
       setTimeout(loadData, 1400);
@@ -2286,12 +2536,14 @@
     function openAdjEditModal(unit) {
       document.getElementById('revMasterRowIndex').value = unit.masterRowIndex || '';
       document.getElementById('revKodeLama').value = unit.kode;
-      document.getElementById('revGudang').value = unit.currentWarehouse || unit.openingWarehouse;
+      document.getElementById('revGudang').value = (unit.currentWarehouse && unit.currentWarehouse !== 'LOST')
+        ? unit.currentWarehouse
+        : (unit.openingWarehouse || appState.warehouses[0]);
       document.getElementById('revKodeBaru').value = unit.kode;
       document.getElementById('revJenisMhe').value = unit.jenis;
       document.getElementById('revQty').value = unit.qty || 1;
       document.getElementById('revAlasan').value = '';
-      document.getElementById('btnDeleteMasterUnit').style.display = unit.masterRowIndex ? 'inline-block' : 'none';
+      document.getElementById('btnDeleteMasterUnit').style.display = (currentUser && currentUser.role === 'ADMIN') ? 'inline-block' : 'none';
       adjEditModalObj.show();
     }
 
@@ -2328,7 +2580,7 @@
     async function submitDeleteMasterUnit() {
       const kodeLama = document.getElementById('revKodeLama').value;
       const mRow = document.getElementById('revMasterRowIndex').value;
-      if (!mRow || !confirm(`Hapus permanen unit "${kodeLama}" dari sheet Opening Stock?`)) return;
+      if (!kodeLama || !confirm(`Hapus permanen unit "${kodeLama}" dari Master Data?`)) return;
 
       await fetch(API_URL, {
         method: 'POST',
@@ -2339,7 +2591,7 @@
           adjType: 'DELETE_UNIT',
           authUser: currentUser.username,
           authPass: currentUser.pass,
-          masterRowIndex: mRow,
+          masterRowIndex: mRow || '',
           kodeLama: kodeLama,
           gudang: document.getElementById('revGudang').value,
           jenisMhe: document.getElementById('revJenisMhe').value,
@@ -2360,6 +2612,7 @@
       const q = document.getElementById('stSearchCode').value.trim().toLowerCase();
 
       return (appState.unitInventory || []).filter(u =>
+        !u.isLost &&
         (!wh || u.currentWarehouse === wh) &&
         (!type || u.jenis === type) &&
         (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q))
