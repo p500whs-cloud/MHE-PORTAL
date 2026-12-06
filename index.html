@@ -142,7 +142,7 @@
 
         <div class="d-flex align-items-center gap-2">
           <span class="badge bg-secondary py-2 px-3" id="userBadge"><i class="bi bi-person-circle me-1"></i>User</span>
-          <button class="btn btn-outline-light btn-sm" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
+          <button class="btn btn-outline-light btn-sm" id="btnRefresh" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
           <button class="btn btn-success btn-sm" id="btnExport" onclick="exportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
           <button class="btn btn-warning btn-sm fw-bold" onclick="openFormModal('Pengiriman')"><i class="bi bi-plus-lg me-1"></i>Input SJMHE</button>
           <button class="btn btn-outline-danger btn-sm" onclick="handleLogout()" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
@@ -1218,6 +1218,19 @@
     let stockTakeDraft = {};
     let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, whChartInstance, catChartInstance;
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsArg(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       txModalObj = new bootstrap.Modal(document.getElementById('txModal'));
       printModalObj = new bootstrap.Modal(document.getElementById('printModal'));
@@ -1240,8 +1253,12 @@
 
       const savedSession = sessionStorage.getItem('mhe_auth');
       if (savedSession) {
-        const creds = JSON.parse(savedSession);
-        authenticateAndLoad(creds.user, creds.pass, true);
+        try {
+          const creds = JSON.parse(savedSession);
+          authenticateAndLoad(creds.user, creds.pass, true);
+        } catch (e) {
+          sessionStorage.removeItem('mhe_auth');
+        }
       }
     });
 
@@ -1332,7 +1349,7 @@
 
         document.getElementById('loginScreen').classList.add('d-none');
         document.getElementById('appScreen').classList.remove('d-none');
-        document.getElementById('userBadge').innerHTML = `<i class="bi bi-person-circle me-1"></i>${currentUser.nama} (${currentUser.role})`;
+        document.getElementById('userBadge').innerHTML = `<i class="bi bi-person-circle me-1"></i>${escapeHtml(currentUser.nama)} (${escapeHtml(currentUser.role)})`;
 
         if (currentUser.role !== 'ADMIN') {
           document.getElementById('btnExport').classList.add('d-none');
@@ -1359,7 +1376,10 @@
 
     async function loadData() {
       if (!currentUser) return;
+      const refreshBtn = document.getElementById('btnRefresh');
+      if (refreshBtn) refreshBtn.disabled = true;
       await authenticateAndLoad(currentUser.username, currentUser.pass, true);
+      if (refreshBtn) refreshBtn.disabled = false;
     }
 
     function updateNavBadges() {
@@ -1381,7 +1401,7 @@
     }
 
     function populateDropdowns() {
-      const whOpts = appState.warehouses.map(w => `<option value="${w}">${w}</option>`).join('');
+      const whOpts = appState.warehouses.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
       const allWhOpts = `<option value="">Semua Gudang</option>` + whOpts;
 
       document.getElementById('pengirim').innerHTML = whOpts;
@@ -1400,11 +1420,16 @@
         document.getElementById('stFilterWh').value = prevStWh;
       }
 
-      const typeOpts = appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
+      const prevStType = document.getElementById('stFilterType').value;
+      const typeOpts = appState.mheTypes.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
       document.getElementById('jenisMhe').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
       document.getElementById('masterFilterType').innerHTML = `<option value="">Semua Jenis MHE</option>` + typeOpts;
       document.getElementById('stFilterType').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
-      document.getElementById('mheDatalist').innerHTML = appState.mheTypes.map(m => `<option value="${m}">`).join('');
+      if (prevStType && appState.mheTypes.includes(prevStType)) {
+        document.getElementById('stFilterType').value = prevStType;
+      }
+
+      document.getElementById('mheDatalist').innerHTML = appState.mheTypes.map(m => `<option value="${escapeHtml(m)}">`).join('');
     }
 
     function handleGlobalUnitSearch() {
@@ -1417,7 +1442,7 @@
       ).slice(0, 20);
 
       if (!matches.length) {
-        box.innerHTML = `<div class="text-muted small p-2 text-center">Unit "${q}" tidak ditemukan.</div>`;
+        box.innerHTML = `<div class="text-muted small p-2 text-center">Unit "${escapeHtml(q)}" tidak ditemukan.</div>`;
         box.classList.remove('d-none');
         return;
       }
@@ -1430,13 +1455,15 @@
 
         const onClickAction = u.isLost
           ? `navigateSubpage('transfer'); document.getElementById('unitSearchResults').classList.add('d-none');`
-          : `openWarehouseSidebar('${u.currentWarehouse}', '${u.kode}')`;
+          : `openWarehouseSidebar('${escapeJsArg(u.currentWarehouse)}', '${escapeJsArg(u.kode)}')`;
+
+        const lokasiLabel = u.isLost ? `LOST (${escapeHtml(u.lostRoute || '-')})` : escapeHtml(u.currentWarehouse);
 
         return `
           <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="cursor:pointer;" onclick="${onClickAction}">
             <div>
-              <div class="fw-bold text-primary small">${u.kode} <span class="text-dark fw-normal">- ${u.jenis}</span></div>
-              <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${u.isLost ? 'LOST (' + (u.lostRoute || '-') + ')' : u.currentWarehouse}</strong></small>
+              <div class="fw-bold text-primary small">${escapeHtml(u.kode)} <span class="text-dark fw-normal">- ${escapeHtml(u.jenis)}</span></div>
+              <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${lokasiLabel}</strong></small>
             </div>
             <div class="text-end">${condBadge}</div>
           </div>
@@ -1477,7 +1504,7 @@
 
       document.getElementById('sbCategoryBody').innerHTML = Object.entries(typeMap).sort().map(([jenis, cnt]) => `
         <tr>
-          <td class="fw-semibold">${jenis}</td>
+          <td class="fw-semibold">${escapeHtml(jenis)}</td>
           <td class="text-center fw-bold text-success">${cnt.standby}</td>
           <td class="text-center text-warning fw-bold">${cnt.transit || '-'}</td>
           <td class="text-center text-danger fw-bold">${cnt.repair || '-'}</td>
@@ -1499,10 +1526,10 @@
       document.getElementById('sbUnitListContainer').innerHTML = availUnits.map(u => `
         <div class="avail-badge">
           <div>
-            <span class="fw-bold text-primary">${u.kode}</span>
-            <small class="text-muted d-block" style="font-size:0.74rem;">${u.jenis}</small>
+            <span class="fw-bold text-primary">${escapeHtml(u.kode)}</span>
+            <small class="text-muted d-block" style="font-size:0.74rem;">${escapeHtml(u.jenis)}</small>
           </div>
-          <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="mutasiDariSidebar('${wh}', '${u.kode}')">
+          <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="mutasiDariSidebar('${escapeJsArg(wh)}', '${escapeJsArg(u.kode)}')">
             Mutasi &rarr;
           </button>
         </div>
@@ -1541,11 +1568,11 @@
       } else {
         repairBody.innerHTML = inRepairUnits.map(u => `
           <tr>
-            <td class="fw-bold text-primary">${u.kode}</td>
-            <td><div class="fw-semibold">${u.jenis}</div><small class="text-muted">${u.currentWarehouse}</small></td>
-            <td><small class="text-danger">${u.repairNote || '-'}</small></td>
+            <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+            <td><div class="fw-semibold">${escapeHtml(u.jenis)}</div><small class="text-muted">${escapeHtml(u.currentWarehouse)}</small></td>
+            <td><small class="text-danger">${escapeHtml(u.repairNote || '-')}</small></td>
             <td>
-              <button class="btn btn-xs btn-success py-0 px-2" style="font-size:0.74rem;" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
+              <button class="btn btn-sm btn-success py-0 px-2" style="font-size:0.74rem;" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
                 Selesai
               </button>
             </td>
@@ -1583,7 +1610,7 @@
       document.getElementById('matrixHead').innerHTML = `
         <tr>
           <th>Jenis Material Handling Equipment (MHE)</th>
-          ${whList.map(w => `<th class="text-center text-primary wh-link" onclick="openWarehouseSidebar('${w}')">${w}</th>`).join('')}
+          ${whList.map(w => `<th class="text-center text-primary wh-link" onclick="openWarehouseSidebar('${escapeJsArg(w)}')">${escapeHtml(w)}</th>`).join('')}
           <th class="text-center bg-primary text-white">Total Standby</th>
         </tr>
       `;
@@ -1592,7 +1619,7 @@
         const rowSum = whList.reduce((sum, w) => sum + (matrix[t][w] || 0), 0);
         return `
           <tr>
-            <td class="fw-semibold">${t}</td>
+            <td class="fw-semibold">${escapeHtml(t)}</td>
             ${whList.map(w => {
               const val = matrix[t][w] || 0;
               return `<td class="text-center ${val > 0 ? 'fw-bold text-dark' : 'text-muted'}">${val || '-'}</td>`;
@@ -1660,10 +1687,10 @@
 
       tbody.innerHTML = filtered.map((u, idx) => {
         let mutasiBadge = u.inTransit
-          ? `<span class="badge badge-kirim">In-Transit (${u.lastSjmhe})</span>`
+          ? `<span class="badge badge-kirim">In-Transit (${escapeHtml(u.lastSjmhe)})</span>`
           : `<span class="badge badge-terima">Standby di Gudang</span>`;
         if (u.isLost) {
-          mutasiBadge = `<span class="badge badge-lost"><i class="bi bi-exclamation-triangle-fill me-1"></i>LOST (${u.lostFromSjmhe || '-'})</span>`;
+          mutasiBadge = `<span class="badge badge-lost"><i class="bi bi-exclamation-triangle-fill me-1"></i>LOST (${escapeHtml(u.lostFromSjmhe || '-')})</span>`;
         }
 
         let condBadge = `<span class="badge bg-success">Good</span>`;
@@ -1672,19 +1699,19 @@
         else if (u.condition === 'Not Good') condBadge = `<span class="badge badge-ng">Not Good</span>`;
 
         const lokasiHtml = u.isLost
-          ? `<span class="badge badge-lost">LOST</span> <small class="text-muted">(${u.lostRoute || '-'})</small>`
-          : `<span class="fw-bold">${u.currentWarehouse}</span>`;
+          ? `<span class="badge badge-lost">LOST</span> <small class="text-muted">(${escapeHtml(u.lostRoute || '-')})</small>`
+          : `<span class="fw-bold">${escapeHtml(u.currentWarehouse)}</span>`;
 
         return `
           <tr class="${u.isLost ? 'row-lost' : ''}">
             <td>${idx + 1}</td>
-            <td class="fw-bold text-primary">${u.kode}</td>
-            <td class="fw-semibold">${u.jenis}</td>
-            <td>${u.openingWarehouse || '-'}</td>
+            <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+            <td class="fw-semibold">${escapeHtml(u.jenis)}</td>
+            <td>${escapeHtml(u.openingWarehouse || '-')}</td>
             <td>${lokasiHtml}</td>
             <td>${mutasiBadge}</td>
             <td>${condBadge}</td>
-            <td class="text-center fw-bold">${u.qty}</td>
+            <td class="text-center fw-bold">${escapeHtml(u.qty)}</td>
           </tr>
         `;
       }).join('');
@@ -1718,11 +1745,11 @@
       } else {
         repairTbody.innerHTML = repairUnits.map(u => `
           <tr>
-            <td class="fw-bold text-primary">${u.kode}</td>
-            <td>${u.jenis}</td>
-            <td>${u.currentWarehouse}</td>
-            <td class="text-danger fw-semibold">${u.repairNote || '-'}</td>
-            <td><small class="text-muted">${u.lastConditionUpdate}</small></td>
+            <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+            <td>${escapeHtml(u.jenis)}</td>
+            <td>${escapeHtml(u.currentWarehouse)}</td>
+            <td class="text-danger fw-semibold">${escapeHtml(u.repairNote || '-')}</td>
+            <td><small class="text-muted">${escapeHtml(u.lastConditionUpdate)}</small></td>
             <td class="text-center">
               <button class="btn btn-sm btn-success fw-bold" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
                 <i class="bi bi-check-circle me-1"></i>Selesai Repair (Set Good)
@@ -1763,11 +1790,11 @@
         return `
           <tr>
             <td>${idx + 1}</td>
-            <td class="fw-bold text-primary">${u.kode}</td>
-            <td>${u.jenis}</td>
-            <td>${u.currentWarehouse}</td>
+            <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+            <td>${escapeHtml(u.jenis)}</td>
+            <td>${escapeHtml(u.currentWarehouse)}</td>
             <td>${statusBadge}</td>
-            <td><small class="text-muted">${u.repairNote || '-'}</small></td>
+            <td><small class="text-muted">${escapeHtml(u.repairNote || '-')}</small></td>
             <td class="text-center text-nowrap">
               <div class="btn-group btn-group-sm" role="group">
                 <button class="btn ${u.condition === 'Good' && !u.inRepair ? 'btn-success' : 'btn-outline-success'}" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
@@ -1868,13 +1895,13 @@
       } else {
         lostBody.innerHTML = lostUnits.map(u => `
           <tr class="row-lost">
-            <td class="fw-bold text-danger">${u.kode}</td>
-            <td class="fw-semibold">${u.jenis}</td>
-            <td class="fw-bold text-primary">${u.lostFromSjmhe || u.lastSjmhe || '-'}</td>
-            <td>${u.lostRoute || '-'}</td>
+            <td class="fw-bold text-danger">${escapeHtml(u.kode)}</td>
+            <td class="fw-semibold">${escapeHtml(u.jenis)}</td>
+            <td class="fw-bold text-primary">${escapeHtml(u.lostFromSjmhe || u.lastSjmhe || '-')}</td>
+            <td>${escapeHtml(u.lostRoute || '-')}</td>
             <td><span class="badge badge-lost">LOST (Tidak di Pengirim/Penerima)</span></td>
             <td class="text-center">
-              <button class="btn btn-sm btn-warning fw-bold py-0 px-2" onclick="arahkanUnitDitemukan('${u.kode}', '${u.jenis}', '${u.lostFromSjmhe || u.lastSjmhe || ''}', '${u.lostRoute || ''}')">
+              <button class="btn btn-sm btn-warning fw-bold py-0 px-2" onclick="arahkanUnitDitemukan('${escapeJsArg(u.kode)}', '${escapeJsArg(u.jenis)}', '${escapeJsArg(u.lostFromSjmhe || u.lastSjmhe || '')}', '${escapeJsArg(u.lostRoute || '')}')">
                 <i class="bi bi-search-heart me-1"></i>Unit Ditemukan
               </button>
             </td>
@@ -1900,10 +1927,10 @@
       } else {
         openBody.innerHTML = openTransitList.map(tx => `
           <tr>
-            <td class="fw-bold text-primary">${tx.noSjmhe}</td>
-            <td><small>${tx.timestamp}</small></td>
-            <td>${tx.pengirim} &rarr; ${tx.penerima}</td>
-            <td><span class="badge bg-light text-dark border">${tx.kodeUnit}</span></td>
+            <td class="fw-bold text-primary">${escapeHtml(tx.noSjmhe)}</td>
+            <td><small>${escapeHtml(tx.timestamp)}</small></td>
+            <td>${escapeHtml(tx.pengirim)} &rarr; ${escapeHtml(tx.penerima)}</td>
+            <td><span class="badge bg-light text-dark border">${escapeHtml(tx.kodeUnit)}</span></td>
             <td class="text-center">
               <button class="btn btn-sm btn-success py-0 px-2 fw-bold" onclick='quickReceive(${JSON.stringify(tx)})'>
                 <i class="bi bi-check2-circle me-1"></i>Proses Penerimaan
@@ -1938,13 +1965,13 @@
         const isAdmin = currentUser.role === 'ADMIN';
         const isLostRow = tx.status === 'Lost';
 
-        let statusBadge = `<span class="badge ${tx.status === 'Pengiriman' ? 'badge-kirim' : 'badge-terima'}">${tx.status}</span>`;
+        let statusBadge = `<span class="badge ${tx.status === 'Pengiriman' ? 'badge-kirim' : 'badge-terima'}">${escapeHtml(tx.status)}</span>`;
         if (isLostRow) {
           statusBadge = `<span class="badge badge-lost"><i class="bi bi-exclamation-octagon-fill me-1"></i>HILANG (LOST)</span>`;
         }
 
         const missingAlertHtml = (tx.missingUnits && tx.missingUnits.length > 0)
-          ? `<div class="mt-1"><span class="badge badge-lost">Selisih Hilang: ${tx.missingUnits.join(', ')}</span></div>`
+          ? `<div class="mt-1"><span class="badge badge-lost">Selisih Hilang: ${escapeHtml(tx.missingUnits.join(', '))}</span></div>`
           : '';
 
         let foundBtnHtml = '';
@@ -1955,7 +1982,7 @@
           );
           if (stillLostCodes.length > 0) {
             const firstCode = stillLostCodes[0];
-            foundBtnHtml = `<button class="btn btn-sm btn-warning fw-bold me-1 py-0 px-2" onclick="arahkanUnitDitemukan('${firstCode}', '${tx.jenisMhe}', '${tx.noSjmhe}', '${tx.pengirim} → ${tx.penerima}')" title="Pulihkan unit ditemukan ke Adjustment">
+            foundBtnHtml = `<button class="btn btn-sm btn-warning fw-bold me-1 py-0 px-2" onclick="arahkanUnitDitemukan('${escapeJsArg(firstCode)}', '${escapeJsArg(tx.jenisMhe)}', '${escapeJsArg(tx.noSjmhe)}', '${escapeJsArg(tx.pengirim + ' → ' + tx.penerima)}')" title="Pulihkan unit ditemukan ke Adjustment">
               <i class="bi bi-search-heart me-1"></i>Unit Ditemukan
             </button>`;
           } else {
@@ -1971,28 +1998,28 @@
           : '';
 
         const btnPdfKirim = tx.pdfKirim
-          ? `<a href="${tx.pdfKirim}" target="_blank" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Kirim</a>`
+          ? `<a href="${escapeHtml(tx.pdfKirim)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Kirim</a>`
           : `<span class="text-muted small">-</span>`;
 
         const btnPdfTerima = tx.pdfTerima
-          ? `<a href="${tx.pdfTerima}" target="_blank" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Terima</a>`
+          ? `<a href="${escapeHtml(tx.pdfTerima)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Terima</a>`
           : `<span class="text-muted small">-</span>`;
 
         const grouped = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
         const jenisSummary = grouped.length > 0
-          ? grouped.map(g => `${g.jenis} (${g.qty})`).join(', ')
-          : `${tx.jenisMhe} (${tx.qty})`;
+          ? grouped.map(g => `${escapeHtml(g.jenis)} (${g.qty})`).join(', ')
+          : `${escapeHtml(tx.jenisMhe)} (${escapeHtml(tx.qty)})`;
 
         return `<tr class="${isLostRow ? 'row-lost' : ''}">
-          <td class="fw-bold text-primary">${tx.noSjmhe}</td>
+          <td class="fw-bold text-primary">${escapeHtml(tx.noSjmhe)}</td>
           <td>${statusBadge}</td>
-          <td>${tx.pengirim} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${tx.penerima}</td>
+          <td>${escapeHtml(tx.pengirim)} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${escapeHtml(tx.penerima)}</td>
           <td>
             <div class="fw-semibold">${jenisSummary}</div>
-            <small class="text-muted">${tx.kodeUnit}</small>
+            <small class="text-muted">${escapeHtml(tx.kodeUnit)}</small>
             ${missingAlertHtml}
           </td>
-          <td><div>${tx.checker}</div><small class="text-muted">${tx.timestamp}</small></td>
+          <td><div>${escapeHtml(tx.checker)}</div><small class="text-muted">${escapeHtml(tx.timestamp)}</small></td>
           <td class="text-center">${btnPdfKirim}</td>
           <td class="text-center">${btnPdfTerima}</td>
           <td class="text-center text-nowrap">
@@ -2035,9 +2062,9 @@
 
       document.getElementById('foundUnitBanner').classList.remove('d-none');
       document.getElementById('foundUnitBannerText').innerHTML =
-        `Unit <strong>${kodeUnit}</strong> (${resolvedJenis}) sebelumnya berstatus <strong>LOST</strong> pada pengiriman <strong>${noSjmhe || '-'}</strong> (${rute || '-'}). Pilih lokasi gudang tempat unit ditemukan di bawah ini lalu klik <strong>Posting Pemulihan Unit</strong>.`;
+        `Unit <strong>${escapeHtml(kodeUnit)}</strong> (${escapeHtml(resolvedJenis)}) sebelumnya berstatus <strong>LOST</strong> pada pengiriman <strong>${escapeHtml(noSjmhe || '-')}</strong> (${escapeHtml(rute || '-')}). Pilih lokasi gudang tempat unit ditemukan di bawah ini lalu klik <strong>Posting Pemulihan Unit</strong>.`;
 
-      document.getElementById('adjFormTitle').innerHTML = `<i class="bi bi-search-heart-fill me-2 text-success"></i>Adjustment Pemulihan Unit Ditemukan: ${kodeUnit}`;
+      document.getElementById('adjFormTitle').innerHTML = `<i class="bi bi-search-heart-fill me-2 text-success"></i>Adjustment Pemulihan Unit Ditemukan: ${escapeHtml(kodeUnit)}`;
       document.getElementById('adjFormSubtitle').innerText = 'Tentukan gudang aktual tempat unit ditemukan untuk mengembalikan stok dari status LOST.';
       document.getElementById('adjGudangLabel').innerText = 'Gudang Ditemukan (Lokasi Aktual)';
       document.getElementById('btnPostingAdd').className = 'btn btn-success fw-bold w-100';
@@ -2068,7 +2095,7 @@
       renderSelectedChips();
       filterAvailableUnits();
       const st = document.getElementById('status').value;
-      document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF ${st} (Maks. 5 MB)`;
+      document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF ${escapeHtml(st)} (Maks. 5 MB)`;
     }
 
     function filterAvailableUnits() {
@@ -2088,12 +2115,12 @@
       document.getElementById('availUnitCount').innerText = `${available.length} unit tersedia`;
 
       if (!available.length) {
-        picker.innerHTML = `<option value="">-- Tidak ada unit tersedia di ${whPengirim} --</option>`;
+        picker.innerHTML = `<option value="">-- Tidak ada unit tersedia di ${escapeHtml(whPengirim)} --</option>`;
         return;
       }
 
       picker.innerHTML = `<option value="">-- Pilih ID Unit (${available.length} tersedia) --</option>` +
-        available.map(u => `<option value="${u.kode}" data-jenis="${u.jenis}">${u.kode} — ${u.jenis}</option>`).join('');
+        available.map(u => `<option value="${escapeHtml(u.kode)}" data-jenis="${escapeHtml(u.jenis)}">${escapeHtml(u.kode)} — ${escapeHtml(u.jenis)}</option>`).join('');
     }
 
     function addSelectedUnit() {
@@ -2117,7 +2144,7 @@
       selectedCodes = raw.split(',').map(s => s.trim()).filter(Boolean);
       const container = document.getElementById('selectedUnitsChips');
       container.innerHTML = selectedCodes.map(c =>
-        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
+        `<span class="unit-chip">${escapeHtml(c)} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${escapeJsArg(c)}')"></i></span>`
       ).join('');
       if (selectedCodes.length > 0) document.getElementById('qty').value = selectedCodes.length;
     }
@@ -2125,7 +2152,7 @@
     function renderSelectedChips() {
       const container = document.getElementById('selectedUnitsChips');
       container.innerHTML = selectedCodes.map(c =>
-        `<span class="unit-chip">${c} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
+        `<span class="unit-chip">${escapeHtml(c)} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${escapeJsArg(c)}')"></i></span>`
       ).join('');
       document.getElementById('kodeUnit').value = selectedCodes.join(', ');
       if (selectedCodes.length > 0) document.getElementById('qty').value = selectedCodes.length;
@@ -2181,7 +2208,7 @@
       document.getElementById('rowIndex').value = tx.rowIndex;
       const savedPdf = (tx.status === 'Penerimaan') ? tx.pdfTerima : tx.pdfKirim;
       document.getElementById('currentPdfNotice').innerHTML = savedPdf
-        ? `Dokumen tersimpan: <a href="${savedPdf}" target="_blank">Buka PDF Saat Ini</a> (pilih file baru jika ingin mengganti).`
+        ? `Dokumen tersimpan: <a href="${escapeHtml(savedPdf)}" target="_blank" rel="noopener noreferrer">Buka PDF Saat Ini</a> (pilih file baru jika ingin mengganti).`
         : 'Belum ada dokumen PDF terlampir untuk status ini.';
       document.getElementById('modalTitle').innerText = `Revisi / Upload PDF: ${tx.noSjmhe} (${tx.status})`;
       document.getElementById('noSjmhe').value = tx.noSjmhe;
@@ -2303,7 +2330,7 @@
       document.getElementById('sjDriver').innerText = tx.driverInfo || '-';
       document.getElementById('sjPicPengirim').innerText = `( ${tx.checker} )`;
 
-      const keterangan = tx.keterangan || 'Baik / Lengkap';
+      const keterangan = escapeHtml(tx.keterangan || 'Baik / Lengkap');
       const groupedItems = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
       const tbody = document.getElementById('sjTableBody');
 
@@ -2314,8 +2341,8 @@
           return `
             <tr>
               <td class="text-center">${idx + 1}</td>
-              <td class="fw-semibold">${item.jenis}</td>
-              <td>${item.codes.join(', ')}</td>
+              <td class="fw-semibold">${escapeHtml(item.jenis)}</td>
+              <td>${escapeHtml(item.codes.join(', '))}</td>
               <td class="text-center fw-bold">${item.qty} Unit</td>
               <td>${keterangan}</td>
             </tr>
@@ -2336,9 +2363,9 @@
         tbody.innerHTML = `
           <tr>
             <td class="text-center">1</td>
-            <td>${tx.jenisMhe}</td>
-            <td>${tx.kodeUnit}</td>
-            <td class="text-center fw-bold">${tx.qty} Unit</td>
+            <td>${escapeHtml(tx.jenisMhe)}</td>
+            <td>${escapeHtml(tx.kodeUnit)}</td>
+            <td class="text-center fw-bold">${escapeHtml(tx.qty)} Unit</td>
             <td>${keterangan}</td>
           </tr>
         `;
@@ -2364,17 +2391,17 @@
       ).sort((a, b) => a.kode.localeCompare(b.kode));
 
       document.getElementById('adjMasterTableBody').innerHTML = filtered.map((u, idx) => {
-        let locBadge = `<span class="badge ${u.inTransit ? 'badge-kirim' : 'badge-terima'}">${u.currentWarehouse}</span>`;
+        let locBadge = `<span class="badge ${u.inTransit ? 'badge-kirim' : 'badge-terima'}">${escapeHtml(u.currentWarehouse)}</span>`;
         if (u.isLost) locBadge = `<span class="badge badge-lost">LOST</span>`;
 
         return `
           <tr class="${u.isLost ? 'row-lost' : ''}">
             <td>${idx + 1}</td>
-            <td class="fw-bold text-primary">${u.kode}</td>
-            <td>${u.jenis}</td>
-            <td>${u.openingWarehouse || '-'}</td>
+            <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+            <td>${escapeHtml(u.jenis)}</td>
+            <td>${escapeHtml(u.openingWarehouse || '-')}</td>
             <td>${locBadge}</td>
-            <td class="text-center fw-bold">${u.qty}</td>
+            <td class="text-center fw-bold">${escapeHtml(u.qty)}</td>
             <td class="text-center">
               <button class="btn btn-sm btn-outline-primary" onclick='openAdjEditModal(${JSON.stringify(u)})'>
                 <i class="bi bi-pencil-square me-1"></i>Revisi ID / Hapus
@@ -2404,14 +2431,14 @@
 
         return `
           <tr>
-            <td>${a.timestamp}</td>
-            <td><span class="badge ${badgeClass}">${a.tipe}</span></td>
-            <td class="fw-bold">${a.gudang}</td>
-            <td class="text-muted">${a.kodeLama}</td>
-            <td class="fw-bold text-primary">${a.kodeBaru}</td>
-            <td>${a.jenisMhe}</td>
-            <td class="text-center fw-bold">${a.qty}</td>
-            <td>${a.picAndNote}</td>
+            <td>${escapeHtml(a.timestamp)}</td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(a.tipe)}</span></td>
+            <td class="fw-bold">${escapeHtml(a.gudang)}</td>
+            <td class="text-muted">${escapeHtml(a.kodeLama)}</td>
+            <td class="fw-bold text-primary">${escapeHtml(a.kodeBaru)}</td>
+            <td>${escapeHtml(a.jenisMhe)}</td>
+            <td class="text-center fw-bold">${escapeHtml(a.qty)}</td>
+            <td>${escapeHtml(a.picAndNote)}</td>
             ${delBtnHtml}
           </tr>
         `;
@@ -2557,6 +2584,17 @@
       ).sort((a, b) => a.kode.localeCompare(b.kode));
     }
 
+    function ensureStockTakeDraft(u) {
+      if (!stockTakeDraft[u.kode]) {
+        stockTakeDraft[u.kode] = {
+          statusFisik: 'Available',
+          kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+          catatan: ''
+        };
+      }
+      return stockTakeDraft[u.kode];
+    }
+
     function renderStockTakeForm() {
       const units = getFilteredStockTakeUnits();
       const tbody = document.getElementById('stockTakeTableBody');
@@ -2569,15 +2607,7 @@
       }
 
       tbody.innerHTML = units.map((u, idx) => {
-        if (!stockTakeDraft[u.kode]) {
-          stockTakeDraft[u.kode] = {
-            statusFisik: 'Available',
-            kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
-            catatan: ''
-          };
-        }
-
-        const draft = stockTakeDraft[u.kode];
+        const draft = ensureStockTakeDraft(u);
         const isAvail = draft.statusFisik === 'Available';
         const isGood = draft.kondisi === 'Good';
 
@@ -2602,34 +2632,34 @@
           <tr class="${!isAvail ? 'row-unavailable' : ''}">
             <td>${idx + 1}</td>
             <td>
-              <div class="fw-bold text-primary">${u.kode}</div>
+              <div class="fw-bold text-primary">${escapeHtml(u.kode)}</div>
               ${u.inTransit ? `<span class="badge badge-kirim" style="font-size:0.68rem;">In-Transit</span>` : ''}
             </td>
-            <td>${u.jenis}</td>
+            <td>${escapeHtml(u.jenis)}</td>
             <td class="text-center text-nowrap">
               <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn ${isAvail ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setStockTakePresence('${u.kode}', 'Available')">
+                <button type="button" class="btn ${isAvail ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setStockTakePresence('${escapeJsArg(u.kode)}', 'Available')">
                   <i class="bi bi-check-lg"></i> Available
                 </button>
-                <button type="button" class="btn ${!isAvail ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setStockTakePresence('${u.kode}', 'Unavailable')">
+                <button type="button" class="btn ${!isAvail ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setStockTakePresence('${escapeJsArg(u.kode)}', 'Unavailable')">
                   <i class="bi bi-x-lg"></i> Unavailable
                 </button>
               </div>
             </td>
             <td class="text-center text-nowrap">
               <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn ${isGood ? 'btn-primary fw-bold' : 'btn-outline-primary'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${u.kode}', 'Good')">
+                <button type="button" class="btn ${isGood ? 'btn-primary fw-bold' : 'btn-outline-primary'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${escapeJsArg(u.kode)}', 'Good')">
                   Good
                 </button>
-                <button type="button" class="btn ${!isGood && isAvail ? 'btn-warning fw-bold text-dark' : 'btn-outline-warning text-dark'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${u.kode}', 'Not Good')">
+                <button type="button" class="btn ${!isGood && isAvail ? 'btn-warning fw-bold text-dark' : 'btn-outline-warning text-dark'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${escapeJsArg(u.kode)}', 'Not Good')">
                   Not Good
                 </button>
               </div>
             </td>
             <td>
-              <input type="text" class="form-control form-control-sm" value="${draft.catatan.replace(/"/g, '&quot;')}"
+              <input type="text" class="form-control form-control-sm" value="${escapeHtml(draft.catatan)}"
                 placeholder="${isAvail ? 'Catatan kondisi (opsional)...' : 'Alasan unit tidak ditemukan...'}"
-                oninput="setStockTakeNote('${u.kode}', this.value)">
+                oninput="setStockTakeNote('${escapeJsArg(u.kode)}', this.value)">
             </td>
             <td class="text-center text-nowrap">${adjColHtml}</td>
           </tr>
@@ -2662,8 +2692,7 @@
     function markAllStockTake(statusFisik) {
       const units = getFilteredStockTakeUnits();
       units.forEach(u => {
-        if (!stockTakeDraft[u.kode]) stockTakeDraft[u.kode] = { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
-        stockTakeDraft[u.kode].statusFisik = statusFisik;
+        ensureStockTakeDraft(u).statusFisik = statusFisik;
       });
       renderStockTakeForm();
     }
@@ -2678,11 +2707,7 @@
       const byType = {};
 
       units.forEach(u => {
-        const d = stockTakeDraft[u.kode] || {
-          statusFisik: 'Available',
-          kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
-          catatan: ''
-        };
+        const d = ensureStockTakeDraft(u);
 
         if (!byType[u.jenis]) {
           byType[u.jenis] = { jenis: u.jenis, sistem: 0, avail: 0, unavail: 0, good: 0, ng: 0 };
@@ -2740,7 +2765,7 @@
         const acc = t.sistem > 0 ? ((t.avail / t.sistem) * 100).toFixed(1).replace('.0', '') : '0';
         return `
           <tr>
-            <td class="text-start fw-semibold">${t.jenis}</td>
+            <td class="text-start fw-semibold">${escapeHtml(t.jenis)}</td>
             <td class="fw-bold">${t.sistem}</td>
             <td class="text-success fw-bold">${t.avail}</td>
             <td class="${t.unavail > 0 ? 'text-danger fw-bold' : 'text-muted'}">${t.unavail}</td>
@@ -2782,7 +2807,7 @@
       const docNo = `ST-${wh.replace(/\s+/g, '')}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
 
       const items = units.map(u => {
-        const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+        const d = ensureStockTakeDraft(u);
         return {
           gudang: wh,
           kode: u.kode,
@@ -2871,14 +2896,14 @@
 
         return `
           <tr>
-            <td>${l.timestamp}</td>
-            <td class="fw-bold">${l.gudang}</td>
-            <td class="fw-bold text-primary">${l.kode}</td>
-            <td>${l.jenisMhe}</td>
+            <td>${escapeHtml(l.timestamp)}</td>
+            <td class="fw-bold">${escapeHtml(l.gudang)}</td>
+            <td class="fw-bold text-primary">${escapeHtml(l.kode)}</td>
+            <td>${escapeHtml(l.jenisMhe)}</td>
             <td class="text-center">${fisikBadge}</td>
             <td class="text-center">${condBadge}</td>
-            <td><small>${l.catatan || '-'}</small></td>
-            <td>${l.pic}</td>
+            <td><small>${escapeHtml(l.catatan || '-')}</small></td>
+            <td>${escapeHtml(l.pic)}</td>
           </tr>
         `;
       }).join('');
@@ -2918,18 +2943,14 @@
         tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3">Tidak ada unit pada filter ini.</td></tr>';
       } else {
         tbody.innerHTML = units.map((u, idx) => {
-          const d = stockTakeDraft[u.kode] || {
-            statusFisik: 'Available',
-            kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
-            catatan: ''
-          };
+          const d = ensureStockTakeDraft(u);
 
           if (!isResult) {
             return `
               <tr>
                 <td class="text-center">${idx + 1}</td>
-                <td class="fw-bold">${u.kode}</td>
-                <td>${u.jenis}</td>
+                <td class="fw-bold">${escapeHtml(u.kode)}</td>
+                <td>${escapeHtml(u.jenis)}</td>
                 <td class="text-center fs-6">&#9744;</td>
                 <td class="text-center fs-6">&#9744;</td>
                 <td class="text-center fs-6">&#9744;</td>
@@ -2947,13 +2968,13 @@
           return `
             <tr style="${!isAvail ? 'background-color:#f8fafc;' : ''}">
               <td class="text-center">${idx + 1}</td>
-              <td class="fw-bold">${u.kode}</td>
-              <td>${u.jenis}</td>
+              <td class="fw-bold">${escapeHtml(u.kode)}</td>
+              <td>${escapeHtml(u.jenis)}</td>
               <td class="text-center fw-bold fs-6">${isAvail ? '&#9745;' : '&#9744;'}</td>
               <td class="text-center fw-bold fs-6">${!isAvail ? '&#9745;' : '&#9744;'}</td>
               <td class="text-center fw-bold fs-6">${isGood ? '&#9745;' : '&#9744;'}</td>
               <td class="text-center fw-bold fs-6">${isNg ? '&#9745;' : '&#9744;'}</td>
-              <td>${noteText}</td>
+              <td>${escapeHtml(noteText)}</td>
             </tr>
           `;
         }).join('');
@@ -2973,7 +2994,7 @@
           const acc = t.sistem > 0 ? ((t.avail / t.sistem) * 100).toFixed(1).replace('.0', '') : '0';
           return `
             <tr>
-              <td class="text-start fw-semibold">${t.jenis}</td>
+              <td class="text-start fw-semibold">${escapeHtml(t.jenis)}</td>
               <td>${t.sistem}</td>
               <td class="fw-bold">${t.avail}</td>
               <td class="fw-bold">${t.unavail}</td>
@@ -2997,7 +3018,7 @@
         `;
 
         document.getElementById('stPrintConclusionText').innerHTML =
-          `<strong>Kesimpulan Audit Fisik:</strong> Dari total <strong>${stats.total} unit</strong> tercatat pada sistem di gudang <strong>${wh}</strong>, ditemukan fisik aktual sebanyak <strong>${stats.avail} unit Available</strong> (${stats.good} Good, ${stats.ng} Not Good) dan selisih <strong>${stats.unavail} unit Unavailable</strong> dengan tingkat akurasi stok <strong>${stats.accuracyPct}%</strong>.`;
+          `<strong>Kesimpulan Audit Fisik:</strong> Dari total <strong>${stats.total} unit</strong> tercatat pada sistem di gudang <strong>${escapeHtml(wh)}</strong>, ditemukan fisik aktual sebanyak <strong>${stats.avail} unit Available</strong> (${stats.good} Good, ${stats.ng} Not Good) dan selisih <strong>${stats.unavail} unit Unavailable</strong> dengan tingkat akurasi stok <strong>${stats.accuracyPct}%</strong>.`;
       } else {
         summaryBox.classList.add('d-none');
       }
