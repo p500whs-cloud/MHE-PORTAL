@@ -150,7 +150,7 @@
       </div>
     </nav>
 
-    <!-- NAVIGASI 6 SUB-HALAMAN -->
+    <!-- NAVIGASI 7 SUB-HALAMAN -->
     <div class="subnav-bar no-print sticky-top" style="top: 56px; z-index: 1010;">
       <div class="container-fluid px-4">
         <div class="d-flex overflow-auto gap-1">
@@ -180,6 +180,10 @@
           <button class="subpage-btn" id="nav-stocktake" onclick="navigateSubpage('stocktake')">
             <i class="bi bi-clipboard2-check-fill text-info"></i>
             <span>6. Stock Take Unit</span>
+          </button>
+          <button class="subpage-btn" id="nav-inspection" onclick="navigateSubpage('inspection')">
+            <i class="bi bi-shield-check text-success"></i>
+            <span>7. Tools & Equipment Inspection</span>
           </button>
         </div>
       </div>
@@ -838,6 +842,116 @@
         </div>
       </section>
 
+      <!-- SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION -->
+      <section id="subpage-inspection" class="subpage-section d-none">
+        <div class="card-box mb-4 border-start border-success border-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-shield-check me-2 text-success"></i>Tools & Equipment Inspection</h5>
+              <small class="text-muted">Inspeksi kelayakan alat kerja & perlengkapan gudang sebelum digunakan (checklist komponen, status kelayakan, dan tindak lanjut)</small>
+            </div>
+            <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="setAllInspectionChecklist('PASS')">
+              <i class="bi bi-check2-all me-1"></i>Set Semua Item PASS
+            </button>
+          </div>
+
+          <form id="inspectionForm" onsubmit="submitToolsInspection(event)">
+            <div class="row g-3 mb-3">
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">Lokasi Gudang</label>
+                <select class="form-select" id="inspGudang" required></select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">Kategori / Nama Alat / Equipment</label>
+                <input type="text" class="form-control" list="mheDatalist" id="inspEquipment" placeholder="Contoh: Handsealer / BENTSAI / Roller Pallet" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">ID Unit / Kode Alat</label>
+                <input type="text" class="form-control fw-bold" id="inspKodeUnit" placeholder="Contoh: RLP-158 / HS-01" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">Kesimpulan Inspeksi</label>
+                <select class="form-select fw-bold" id="inspKesimpulan" required>
+                  <option value="Layak Pakai">Layak Pakai (Safe to Use)</option>
+                  <option value="Perlu Perbaikan">Perlu Perbaikan / Repair</option>
+                  <option value="Stop Use">Stop Use / Lockout</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border rounded p-3 bg-light mb-3">
+              <div class="fw-bold small text-uppercase text-primary mb-2">
+                <i class="bi bi-list-check me-1"></i>Checklist Pemeriksaan Komponen
+              </div>
+              <div class="table-responsive bg-white rounded border">
+                <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.86rem;">
+                  <thead class="table-light">
+                    <tr>
+                      <th width="45">No</th>
+                      <th>Item Pemeriksaan</th>
+                      <th class="text-center" width="190">Hasil Cek</th>
+                      <th>Catatan Item</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inspectionChecklistBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="row g-3 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label fw-bold small">Inspector / PIC</label>
+                <input type="text" class="form-control" id="inspPic" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold small">Catatan Temuan / Tindakan Perbaikan</label>
+                <input type="text" class="form-control" id="inspCatatan" placeholder="Contoh: Semua fungsi normal / rem perlu penyetelan..." required>
+              </div>
+              <div class="col-md-2">
+                <button type="submit" id="btnSubmitInspection" class="btn btn-success fw-bold w-100">
+                  <i class="bi bi-check-circle me-1"></i>Simpan Inspeksi
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card-box">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <span class="section-title"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Tools & Equipment Inspection</span>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="inspFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionHistory()">
+                <option value="">Semua Gudang</option>
+              </select>
+              <select id="inspFilterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionHistory()">
+                <option value="">Semua Kesimpulan</option>
+                <option value="Layak Pakai">Layak Pakai</option>
+                <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+                <option value="Stop Use">Stop Use</option>
+              </select>
+              <input type="text" id="inspSearch" class="form-control form-control-sm" style="width:200px;" placeholder="Cari ID / Alat / PIC..." onkeyup="renderInspectionHistory()">
+            </div>
+          </div>
+          <div class="table-responsive" style="max-height: 320px;">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.85rem;">
+              <thead class="table-light">
+                <tr>
+                  <th>Waktu</th>
+                  <th>Gudang</th>
+                  <th>Alat / Equipment</th>
+                  <th>ID Unit</th>
+                  <th class="text-center">Checklist</th>
+                  <th class="text-center">Kesimpulan</th>
+                  <th>Catatan</th>
+                  <th>Inspector</th>
+                </tr>
+              </thead>
+              <tbody id="inspectionHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </div>
   </div>
 
@@ -1211,11 +1325,20 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwbB0SbHQ7MsTMxqC27O-W2j1smB5OeqNpUQ5wxJqlpVgVCe3kW-i_AwM_PQPej8Ovo/exec';
 
-    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], lostUnits: [], transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [] };
+    const INSPECTION_ITEMS = [
+      'Kondisi bodi / struktur / rangka utama (tidak retak/penyok berat)',
+      'Roda / roller / stopper / sistem gerak lancar & tidak macet',
+      'Sistem rem / pengunci / tuas kontrol berfungsi normal',
+      'Komponen kelistrikan / baterai / sensor / seal / kabel aman',
+      'Label ID / marka keselamatan / kebersihan area alat terjaga'
+    ];
+
+    let appState = { warehouses: [], mheTypes: [], masterData: [], unitInventory: [], lostUnits: [], transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [], inspectionLogs: [] };
     let currentUser = null;
     let selectedCodes = [];
     let currentEditingTx = null;
     let stockTakeDraft = {};
+    let inspectionDraft = [];
     let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, whChartInstance, catChartInstance;
 
     function escapeHtml(str) {
@@ -1231,12 +1354,22 @@
       return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
+    function initInspectionDraft() {
+      inspectionDraft = INSPECTION_ITEMS.map((item, idx) => ({
+        id: idx,
+        item,
+        result: 'PASS',
+        note: ''
+      }));
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       txModalObj = new bootstrap.Modal(document.getElementById('txModal'));
       printModalObj = new bootstrap.Modal(document.getElementById('printModal'));
       sidebarObj = new bootstrap.Offcanvas(document.getElementById('warehouseSidebar'));
       adjEditModalObj = new bootstrap.Modal(document.getElementById('adjEditModal'));
       condModalObj = new bootstrap.Modal(document.getElementById('condModal'));
+      initInspectionDraft();
 
       setInterval(() => {
         const el = document.getElementById('liveClock');
@@ -1263,7 +1396,7 @@
     });
 
     function navigateSubpage(pageKey) {
-      const validPages = ['dashboard', 'master', 'condition', 'transfer', 'adjustment', 'stocktake'];
+      const validPages = ['dashboard', 'master', 'condition', 'transfer', 'adjustment', 'stocktake', 'inspection'];
       const target = validPages.includes(pageKey) ? pageKey : 'dashboard';
 
       document.querySelectorAll('.subpage-section').forEach(sec => sec.classList.add('d-none'));
@@ -1286,6 +1419,10 @@
       if (target === 'stocktake') {
         renderStockTakeForm();
         renderStockTakeHistory();
+      }
+      if (target === 'inspection') {
+        renderInspectionChecklist();
+        renderInspectionHistory();
       }
     }
 
@@ -1345,7 +1482,10 @@
 
         sessionStorage.setItem('mhe_auth', JSON.stringify({ user, pass }));
         currentUser = { ...data.user, pass };
-        appState = data;
+        appState = {
+          ...data,
+          inspectionLogs: Array.isArray(data.inspectionLogs) ? data.inspectionLogs : []
+        };
 
         document.getElementById('loginScreen').classList.add('d-none');
         document.getElementById('appScreen').classList.remove('d-none');
@@ -1413,6 +1553,22 @@
       document.getElementById('sidebarWarehouseSelect').innerHTML = whOpts;
       document.getElementById('adjAddGudang').innerHTML = whOpts;
       document.getElementById('revGudang').innerHTML = whOpts;
+
+      const prevInspWh = document.getElementById('inspGudang').value;
+      document.getElementById('inspGudang').innerHTML = whOpts;
+      if (prevInspWh && appState.warehouses.includes(prevInspWh)) {
+        document.getElementById('inspGudang').value = prevInspWh;
+      }
+
+      const prevInspFilterWh = document.getElementById('inspFilterWh').value;
+      document.getElementById('inspFilterWh').innerHTML = allWhOpts;
+      if (prevInspFilterWh) {
+        document.getElementById('inspFilterWh').value = prevInspFilterWh;
+      }
+
+      if (currentUser && document.getElementById('inspPic') && !document.getElementById('inspPic').value) {
+        document.getElementById('inspPic').value = currentUser.nama;
+      }
 
       const prevStWh = document.getElementById('stFilterWh').value;
       document.getElementById('stFilterWh').innerHTML = whOpts;
@@ -2909,6 +3065,161 @@
       }).join('');
     }
 
+    function renderInspectionChecklist() {
+      const tbody = document.getElementById('inspectionChecklistBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = inspectionDraft.map((row, idx) => {
+        const isPass = row.result === 'PASS';
+        return `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="fw-semibold">${escapeHtml(row.item)}</td>
+            <td class="text-center text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn ${isPass ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setInspectionItemResult(${idx}, 'PASS')">
+                  <i class="bi bi-check-lg"></i> PASS
+                </button>
+                <button type="button" class="btn ${!isPass ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setInspectionItemResult(${idx}, 'FAIL')">
+                  <i class="bi bi-x-lg"></i> FAIL
+                </button>
+              </div>
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm" value="${escapeHtml(row.note)}"
+                placeholder="${isPass ? 'Catatan (opsional)...' : 'Jelaskan bagian yang FAIL...'}"
+                oninput="setInspectionItemNote(${idx}, this.value)">
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setInspectionItemResult(idx, result) {
+      if (!inspectionDraft[idx]) return;
+      inspectionDraft[idx].result = result;
+      if (result === 'FAIL') {
+        const sel = document.getElementById('inspKesimpulan');
+        if (sel && sel.value === 'Layak Pakai') sel.value = 'Perlu Perbaikan';
+      }
+      renderInspectionChecklist();
+    }
+
+    function setInspectionItemNote(idx, note) {
+      if (!inspectionDraft[idx]) return;
+      inspectionDraft[idx].note = note;
+    }
+
+    function setAllInspectionChecklist(result) {
+      inspectionDraft.forEach(d => { d.result = result; });
+      renderInspectionChecklist();
+    }
+
+    async function submitToolsInspection(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitInspection');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      const gudang = document.getElementById('inspGudang').value;
+      const equipment = document.getElementById('inspEquipment').value.trim();
+      const kodeUnit = document.getElementById('inspKodeUnit').value.trim();
+      const kesimpulan = document.getElementById('inspKesimpulan').value;
+      const pic = document.getElementById('inspPic').value.trim();
+      const catatan = document.getElementById('inspCatatan').value.trim();
+
+      const passCount = inspectionDraft.filter(d => d.result === 'PASS').length;
+      const failItems = inspectionDraft.filter(d => d.result === 'FAIL');
+      const checklistRingkasan = `${passCount}/${inspectionDraft.length} PASS` +
+        (failItems.length ? ` (Fail: ${failItems.map(f => f.item.split('(')[0].trim()).join('; ')})` : '');
+
+      const timestamp = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'tools_inspection',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            gudang,
+            equipment,
+            kodeUnit,
+            kesimpulan,
+            checklistRingkasan,
+            checklistDetail: inspectionDraft,
+            pic,
+            catatan
+          })
+        });
+
+        appState.inspectionLogs = [{
+          timestamp,
+          gudang,
+          equipment,
+          kodeUnit,
+          checklistRingkasan,
+          kesimpulan,
+          catatan,
+          pic
+        }, ...(appState.inspectionLogs || [])];
+
+        renderInspectionHistory();
+        document.getElementById('inspEquipment').value = '';
+        document.getElementById('inspKodeUnit').value = '';
+        document.getElementById('inspCatatan').value = '';
+        document.getElementById('inspKesimpulan').value = 'Layak Pakai';
+        initInspectionDraft();
+        renderInspectionChecklist();
+        alert('Data Tools & Equipment Inspection berhasil dikirim.');
+      } catch (err) {
+        alert('Gagal menyimpan data inspeksi.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Simpan Inspeksi';
+      }
+    }
+
+    function renderInspectionHistory() {
+      const logs = appState.inspectionLogs || [];
+      const whFilter = document.getElementById('inspFilterWh').value;
+      const stFilter = document.getElementById('inspFilterStatus').value;
+      const q = document.getElementById('inspSearch').value.trim().toLowerCase();
+
+      const filtered = logs.filter(l =>
+        (!whFilter || l.gudang === whFilter) &&
+        (!stFilter || l.kesimpulan === stFilter) &&
+        (!q || [l.gudang, l.equipment, l.kodeUnit, l.pic, l.catatan].some(v => String(v || '').toLowerCase().includes(q)))
+      );
+
+      const tbody = document.getElementById('inspectionHistoryBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3 text-muted">Belum ada riwayat Tools & Equipment Inspection.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(l => {
+        let badgeCls = 'bg-success';
+        if (l.kesimpulan === 'Perlu Perbaikan') badgeCls = 'badge-repair';
+        else if (l.kesimpulan === 'Stop Use') badgeCls = 'bg-danger';
+
+        return `
+          <tr>
+            <td>${escapeHtml(l.timestamp)}</td>
+            <td class="fw-bold">${escapeHtml(l.gudang)}</td>
+            <td class="fw-semibold">${escapeHtml(l.equipment)}</td>
+            <td class="fw-bold text-primary">${escapeHtml(l.kodeUnit)}</td>
+            <td class="text-center"><small>${escapeHtml(l.checklistRingkasan || '-')}</small></td>
+            <td class="text-center"><span class="badge ${badgeCls}">${escapeHtml(l.kesimpulan)}</span></td>
+            <td><small>${escapeHtml(l.catatan || '-')}</small></td>
+            <td>${escapeHtml(l.pic)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     function openStockTakePrintModal(mode = 'MANUAL') {
       const units = getFilteredStockTakeUnits();
       const wh = document.getElementById('stFilterWh').value || '-';
@@ -3047,6 +3358,9 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.unitInventory), 'Stok_Aktual_Unit');
       if (appState.stockTakeLogs && appState.stockTakeLogs.length) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.stockTakeLogs), 'Log_Stock_Take');
+      }
+      if (appState.inspectionLogs && appState.inspectionLogs.length) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.inspectionLogs), 'Log_Tools_Inspection');
       }
       XLSX.writeFile(wb, `MHE_Executive_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
