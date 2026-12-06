@@ -28,7 +28,9 @@
     .badge-repair { background-color: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
     .badge-ng { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
     .badge-lost { background-color: #991b1b; color: #ffffff; border: 1px solid #7f1d1d; }
+    .badge-warn-7d { background-color: #fef08a; color: #854d0e; border: 1px solid #facc15; }
     .row-lost { background-color: #fef2f2 !important; }
+    .row-warn-7d { background-color: #fefce8 !important; }
     .matrix-table th { font-size: 0.78rem; text-transform: uppercase; background-color: #f8fafc; white-space: nowrap; }
     .matrix-table td { font-size: 0.85rem; }
     .wh-link { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -39,7 +41,6 @@
     .unit-lookup-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 290px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.15); }
     .row-unavailable { background-color: #fff1f2 !important; }
 
-    /* PENGATURAN PRINT MULTI-HALAMAN */
     @media print {
       body { background: #fff !important; margin: 0; padding: 0; }
       #loginScreen, #appScreen, .modal-backdrop, .no-print { display: none !important; }
@@ -131,7 +132,6 @@
           <span class="badge bg-dark border border-secondary text-light d-none d-lg-inline" id="liveClock"></span>
         </div>
 
-        <!-- Quick Search Unit di Navbar -->
         <div class="position-relative d-none d-md-block" style="width: 300px;">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-warning text-dark border-warning fw-bold"><i class="bi bi-search"></i></span>
@@ -142,7 +142,7 @@
 
         <div class="d-flex align-items-center gap-2">
           <span class="badge bg-secondary py-2 px-3" id="userBadge"><i class="bi bi-person-circle me-1"></i>User</span>
-          <button class="btn btn-outline-light btn-sm" id="btnRefresh" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
+          <button class="btn btn-outline-light btn-sm" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
           <button class="btn btn-success btn-sm" id="btnExport" onclick="exportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
           <button class="btn btn-warning btn-sm fw-bold" onclick="openFormModal('Pengiriman')"><i class="bi bi-plus-lg me-1"></i>Input SJMHE</button>
           <button class="btn btn-outline-danger btn-sm" onclick="handleLogout()" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
@@ -182,9 +182,9 @@
             <span>6. Stock Take Unit</span>
           </button>
           <button class="subpage-btn" id="nav-inspection" onclick="navigateSubpage('inspection')">
-            <i class="bi bi-shield-check text-success"></i>
-            <span>7. Tools & Equipment Inspection (ACI)</span>
-            <span class="badge bg-danger rounded-pill d-none" id="navAciAlertBadge" title="Unit ACI Expired / Mendekati Expired">0</span>
+            <i class="bi bi-shield-check text-primary"></i>
+            <span>7. Tools & Equipment Inspection</span>
+            <span class="badge bg-danger rounded-pill d-none" id="navAciAlertBadge" title="Alert H-7 & Expired ACI">0</span>
           </button>
         </div>
       </div>
@@ -619,12 +619,20 @@
                   <select class="form-select" id="adjAddGudang" required></select>
                 </div>
                 <div class="col-md-3">
-                  <label class="form-label fw-bold small">ID Code Unit</label>
-                  <input type="text" class="form-control fw-bold" id="adjAddKode" placeholder="Contoh: RLP-160" required>
+                  <label class="form-label fw-bold small d-flex justify-content-between align-items-center">
+                    <span>ID Code Unit</span>
+                    <span id="adjKodeStatusBadge" class="small"></span>
+                  </label>
+                  <div class="input-group">
+                    <input type="text" class="form-control fw-bold text-uppercase" id="adjAddKode" placeholder="Contoh: RLP-160" oninput="checkDuplicateAdjCode()" required>
+                    <button type="button" id="btnAutoAdjCode" class="btn btn-outline-primary btn-sm fw-bold" onclick="generateNextUnitCode()" title="Buat nomor urut otomatis berikutnya">
+                      Auto
+                    </button>
+                  </div>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label fw-bold small">Nama / Jenis MHE</label>
-                  <input class="form-control" list="mheDatalist" id="adjAddJenis" placeholder="Contoh: New Roller Pallet" required>
+                  <input class="form-control" list="mheDatalist" id="adjAddJenis" placeholder="Contoh: New Roller Pallet" oninput="checkDuplicateAdjCode()" required>
                   <datalist id="mheDatalist"></datalist>
                 </div>
                 <div class="col-md-1">
@@ -843,62 +851,192 @@
         </div>
       </section>
 
-      <!-- SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION (ACI) -->
+      <!-- SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION + ACI MONITORING -->
       <section id="subpage-inspection" class="subpage-section d-none">
-        <!-- KPI & Ringkasan ACI -->
-        <div class="row g-3 mb-4">
-          <div class="col-6 col-md-3">
-            <div class="card kpi-card p-3 border-start border-primary border-4 h-100">
-              <small class="text-muted fw-bold" style="font-size:0.72rem;">UNIT WAJIB ACI</small>
-              <h3 class="mb-0 mt-1 fw-bold text-primary" id="aciKpiTotal">0</h3>
-              <small class="text-muted" style="font-size:0.75rem;">Total unit kategori ACI</small>
+        <!-- FORM CHECKLIST INSPEKSI TOOLS & EQUIPMENT -->
+        <div class="card-box mb-4 border-start border-success border-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-ui-checks me-2 text-success"></i>Form Inspeksi Tools & Equipment Gudang</h5>
+              <small class="text-muted">Catat hasil checklist komponen harian/berkala alat & equipment gudang.</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-success" onclick="setAllChecklistPass()">
+              <i class="bi bi-check-all me-1"></i>Set Semua PASS
+            </button>
+          </div>
+
+          <form onsubmit="submitToolInspection(event)">
+            <div class="row g-3 mb-3">
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">Lokasi Gudang</label>
+                <select id="inspGudang" class="form-select form-select-sm" required></select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">Nama Tools / Equipment</label>
+                <input type="text" id="inspEquipment" class="form-control form-control-sm" list="mheDatalist" placeholder="Contoh: Roller Pallet / Handsealer" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">ID Code Unit / Alat</label>
+                <input type="text" id="inspKodeUnit" class="form-control form-control-sm fw-bold text-uppercase" placeholder="Contoh: RLP-158" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold small">Kesimpulan Inspeksi</label>
+                <select id="inspKesimpulan" class="form-select form-select-sm fw-semibold" required>
+                  <option value="Layak Operasi">Layak Operasi</option>
+                  <option value="Perlu Perbaikan / Repair">Perlu Perbaikan / Repair</option>
+                  <option value="Tidak Layak / Stop Operasi">Tidak Layak / Stop Operasi</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive mb-3">
+              <table class="table table-sm table-bordered align-middle mb-0" style="font-size:0.85rem;">
+                <thead class="table-light">
+                  <tr>
+                    <th width="45" class="text-center">No</th>
+                    <th>Item Pemeriksaan</th>
+                    <th width="165" class="text-center">Hasil</th>
+                    <th>Catatan Item</th>
+                  </tr>
+                </thead>
+                <tbody id="inspChecklistBody"></tbody>
+              </table>
+            </div>
+
+            <div class="row g-3 align-items-end">
+              <div class="col-md-5">
+                <label class="form-label fw-bold small">Catatan Umum / Tindakan Lanjut</label>
+                <input type="text" id="inspCatatan" class="form-control form-control-sm" placeholder="Contoh: Aman digunakan, tidak ada kebocoran/kelainan...">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold small">Inspektor / PIC</label>
+                <input type="text" id="inspPic" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-md-3">
+                <button type="submit" id="btnSimpanInspeksi" class="btn btn-success btn-sm fw-bold w-100">
+                  <i class="bi bi-check-circle me-1"></i>Simpan Inspeksi
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- RIWAYAT INSPEKSI TOOLS & EQUIPMENT -->
+        <div class="card-box mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <span class="section-title"><i class="bi bi-journal-check me-2 text-success"></i>Riwayat Inspeksi Tools & Equipment</span>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="inspHistFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionHistoryTable()">
+                <option value="">Semua Gudang</option>
+              </select>
+              <select id="inspHistFilterKesimpulan" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionHistoryTable()">
+                <option value="">Semua Kesimpulan</option>
+                <option value="Layak Operasi">Layak Operasi</option>
+                <option value="Perlu Perbaikan / Repair">Perlu Perbaikan / Repair</option>
+                <option value="Tidak Layak / Stop Operasi">Tidak Layak / Stop Operasi</option>
+              </select>
+              <input type="text" id="inspHistSearch" class="form-control form-control-sm" style="width:190px;" placeholder="Cari ID / Alat / PIC..." onkeyup="renderInspectionHistoryTable()">
             </div>
           </div>
-          <div class="col-6 col-md-3">
-            <div class="card kpi-card p-3 border-start border-success border-4 h-100">
-              <small class="text-muted fw-bold" style="font-size:0.72rem;">ACI AKTIF (> 7 HARI)</small>
-              <h3 class="mb-0 mt-1 fw-bold text-success" id="aciKpiActive">0</h3>
-              <small class="text-muted" style="font-size:0.75rem;">Masa berlaku aman</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card kpi-card p-3 border-start border-warning border-4 h-100">
-              <small class="text-muted fw-bold" style="font-size:0.72rem;">WARNING (≤ 7 HARI)</small>
-              <h3 class="mb-0 mt-1 fw-bold text-warning" id="aciKpiWarning">0</h3>
-              <small class="text-muted" style="font-size:0.75rem;">Alert 1 minggu sblm expired</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card kpi-card p-3 border-start border-danger border-4 h-100">
-              <small class="text-muted fw-bold" style="font-size:0.72rem;">EXPIRED / BELUM ACI</small>
-              <h3 class="mb-0 mt-1 fw-bold text-danger" id="aciKpiExpired">0</h3>
-              <small class="text-muted" style="font-size:0.75rem;">Wajib pengajuan inspeksi</small>
-            </div>
+          <div class="table-responsive" style="max-height: 240px;">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.84rem;">
+              <thead class="table-light">
+                <tr>
+                  <th>Waktu</th>
+                  <th>Gudang</th>
+                  <th>Alat / Equipment</th>
+                  <th>ID Code</th>
+                  <th>Checklist</th>
+                  <th>Kesimpulan</th>
+                  <th>Catatan & PIC</th>
+                </tr>
+              </thead>
+              <tbody id="inspHistoryBody"></tbody>
+            </table>
           </div>
         </div>
 
-        <!-- PANEL 1: ALERT & DAFTAR UNIT PERLU PENGAJUAN ACI UPDATE -->
-        <div class="card-box mb-4 border-danger border-2" style="background-color:#fffafa;">
+        <!-- ALERT 1 MINGGU SEBELUM EXPIRED & EXPIRED -->
+        <div id="aciAlertBanner" class="alert alert-warning border-warning border-2 d-none mb-4">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+              <h6 class="fw-bold mb-1 text-dark">
+                <i class="bi bi-bell-fill text-danger me-2"></i>ALERT INSPEKSI & ACI (1 MINGGU SEBELUM EXPIRED / EXPIRED)
+              </h6>
+              <p class="small mb-0 text-dark" id="aciAlertBannerText"></p>
+            </div>
+            <span class="badge bg-danger fs-6 px-3 py-2" id="aciAlertCountBadge">0 Unit</span>
+          </div>
+        </div>
+
+        <!-- 1. OPSI MEMILIH JENIS MHE PERLU ACI / TIDAK PERLU ACI -->
+        <div class="card-box mb-4 border-start border-primary border-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
             <div>
-              <h5 class="fw-bold text-danger mb-0">
-                <i class="bi bi-bell-fill me-2"></i>Alert Inspeksi & Pengajuan ACI Update (Expired / ≤ 7 Hari Sebelum Expired)
-              </h5>
-              <small class="text-muted">Unit di bawah ini telah melewati masa berlaku ACI atau memasuki 1 minggu sebelum expired. Klik <strong>Ajukan ACI Update</strong> untuk unggah PDF & proses pembaruan.</small>
+              <h5 class="fw-bold mb-0"><i class="bi bi-sliders2-vertical me-2 text-primary"></i>Opsi Kewajiban ACI per Jenis MHE</h5>
+              <small class="text-muted">Pilih jenis MHE yang <strong>Perlu ACI</strong> atau <strong>Tidak Perlu ACI</strong>. Masa berlaku ACI adalah <strong>1 bulan</strong> dari tanggal update.</small>
             </div>
-            <span class="badge bg-danger fs-6 px-3 py-2" id="aciAlertCountBadge">0 Unit Perlu Pengajuan</span>
+            <span class="badge bg-info-subtle text-dark border border-info">Masa Berlaku ACI: 1 Bulan</span>
           </div>
-          <div class="table-responsive" style="max-height: 280px;">
+          <div id="aciTypeRuleContainer" class="d-flex flex-wrap gap-2 mt-3"></div>
+        </div>
+
+        <!-- 2. OUTPUT KOLOM: DAFTAR MHE PERLU ACI -->
+        <div class="card-box mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <span class="section-title"><i class="bi bi-card-checklist me-2 text-primary"></i>Daftar Unit MHE Wajib ACI</span>
+              <p class="text-muted small mb-0">Menampilkan <strong>Jenis MHE</strong>, <strong>ID Code</strong>, <strong>Expired Date</strong>, status notice H-7, dan tombol <strong>Update ACI</strong>.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="aciFilterNotice" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionPage()">
+                <option value="">Semua Status ACI</option>
+                <option value="WARNING_7D">Alert 1 Minggu Sebelum Expired (≤ 7 Hari)</option>
+                <option value="EXPIRED">Sudah Expired / Belum Ada ACI</option>
+                <option value="ACTIVE">Aktif (&gt; 7 Hari)</option>
+              </select>
+              <input type="text" id="aciSearchUnit" class="form-control form-control-sm" style="width:200px;" placeholder="Cari ID Code / Jenis..." onkeyup="renderInspectionPage()">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size:0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th width="50">No</th>
+                  <th>Jenis MHE</th>
+                  <th>ID Code</th>
+                  <th>Lokasi</th>
+                  <th>Last ACI Update</th>
+                  <th>Expired Date</th>
+                  <th>Status & Alert Notice</th>
+                  <th class="text-center">Update ACI</th>
+                </tr>
+              </thead>
+              <tbody id="aciRequiredTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. OUTPUT KOLOM: LIST MHE PERLU PENGAJUAN INSPEKSI & ACI UPDATE -->
+        <div class="card-box mb-4 border-danger border-2" style="background-color:#fffafa;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <span class="section-title text-danger">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>List MHE Perlu Pengajuan Inspeksi & ACI Update
+              </span>
+              <p class="text-muted small mb-0">Daftar unit yang sudah expired atau memasuki <strong>alert 1 minggu sebelum expired</strong> untuk diajukan inspeksi & update ACI (upload PDF).</p>
+            </div>
+            <span class="badge bg-danger px-3 py-2" id="aciNeedReqBadge">0 Unit Perlu Pengajuan</span>
+          </div>
+          <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.86rem;">
               <thead class="table-danger">
                 <tr>
-                  <th>ID Code Unit</th>
                   <th>Jenis MHE</th>
-                  <th>Lokasi Gudang</th>
-                  <th>Last ACI Update</th>
-                  <th>Expired Date</th>
-                  <th class="text-center">Status Alert</th>
-                  <th class="text-center">Aksi Pengajuan</th>
+                  <th>ID Code</th>
+                  <th>Tanggal Expired / Notice</th>
+                  <th>Keterangan Alert</th>
+                  <th class="text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody id="aciNeedRequestBody"></tbody>
@@ -906,94 +1044,31 @@
           </div>
         </div>
 
-        <!-- PANEL 2: MONITORING PENGAJUAN ACI (PERMINTAAN DI PROSES -> DONE UPDATE) -->
-        <div class="card-box mb-4 border-start border-warning border-4">
+        <!-- 4. OUTPUT LIST MHE UPDATE YANG DIAJUKAN -->
+        <div class="card-box border-start border-success border-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
-              <span class="section-title"><i class="bi bi-hourglass-split me-2 text-warning"></i>Monitoring Pengajuan ACI Update</span>
-              <p class="text-muted small mb-0">Setelah dokumen PDF diunggah, status menjadi <strong>Permintaan di Proses</strong>. Klik <strong>Done Update</strong> setelah verifikasi selesai untuk memperpanjang Expired Date otomatis <strong>+1 bulan</strong>.</p>
+              <span class="section-title text-success">
+                <i class="bi bi-send-check-fill me-2"></i>Output List MHE Update yang Diajukan
+              </span>
+              <p class="text-muted small mb-0">Setelah dokumen PDF dikirim, muncul di daftar ini. Klik <strong>Done Update</strong> setelah ACI diterima untuk otomatis memperpanjang Expired Date (+1 bulan).</p>
             </div>
-            <span class="badge bg-warning text-dark fs-6 px-3 py-2" id="aciProcessCountBadge">0 Sedang Proses</span>
+            <span class="badge bg-success-subtle text-success border border-success px-3 py-2" id="aciSubmittedCountBadge">0 Pengajuan</span>
           </div>
-          <div class="table-responsive" style="max-height: 300px;">
-            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.86rem;">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size:0.87rem;">
               <thead class="table-light">
                 <tr>
                   <th>ID Pengajuan</th>
-                  <th>Waktu Pengajuan</th>
-                  <th>ID Code Unit</th>
                   <th>Jenis MHE</th>
-                  <th>Expired Lama</th>
-                  <th>Tgl ACI Update</th>
-                  <th class="text-center">PDF Inspeksi</th>
-                  <th class="text-center">Status</th>
-                  <th class="text-center">Aksi</th>
+                  <th>ID Code</th>
+                  <th>Tanggal ACI Update</th>
+                  <th class="text-center">Dokumen PDF</th>
+                  <th class="text-center">Status & Konfirmasi</th>
                 </tr>
               </thead>
-              <tbody id="aciRequestLogBody"></tbody>
+              <tbody id="aciSubmittedListBody"></tbody>
             </table>
-          </div>
-        </div>
-
-        <!-- PANEL 3 & 4: MASTER STATUS ACI UNIT + KONFIGURASI JENIS MHE PERLU ACI -->
-        <div class="row g-4">
-          <div class="col-lg-8">
-            <div class="card-box h-100">
-              <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <div>
-                  <span class="section-title"><i class="bi bi-shield-check me-2 text-success"></i>Daftar Master Status Masa Berlaku ACI Unit</span>
-                  <p class="text-muted small mb-0">Monitoring tanggal ACI terakhir dan jatuh tempo seluruh unit kategori wajib ACI</p>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                  <select id="aciFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionPage()">
-                    <option value="">Semua Gudang</option>
-                  </select>
-                  <select id="aciFilterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionPage()">
-                    <option value="">Semua Status</option>
-                    <option value="ACTIVE">Active (&gt; 7 Hari)</option>
-                    <option value="WARNING_7D">Warning (≤ 7 Hari)</option>
-                    <option value="EXPIRED">Expired / Belum ACI</option>
-                  </select>
-                  <input type="text" id="aciSearchInput" class="form-control form-control-sm" style="width:175px;" placeholder="Cari ID Unit..." onkeyup="renderInspectionPage()">
-                </div>
-              </div>
-              <div class="table-responsive" style="max-height: 360px;">
-                <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.86rem;">
-                  <thead class="table-light sticky-top">
-                    <tr>
-                      <th>ID Code Unit</th>
-                      <th>Jenis MHE</th>
-                      <th>Gudang</th>
-                      <th>Last ACI Update</th>
-                      <th>Expired Date</th>
-                      <th class="text-center">Status ACI</th>
-                      <th class="text-center">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="aciMasterUnitsBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-4">
-            <div class="card-box h-100 border-primary">
-              <div class="mb-3">
-                <span class="section-title text-primary"><i class="bi bi-sliders2-vertical me-2"></i>Konfigurasi Jenis MHE Perlu ACI</span>
-                <p class="text-muted small mb-0">Tentukan jenis alat/equipment mana saja yang wajib memiliki sertifikat/inspeksi ACI bulanan.</p>
-              </div>
-              <div class="table-responsive" style="max-height: 360px;">
-                <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.85rem;">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Jenis MHE</th>
-                      <th class="text-center" width="130">Wajib ACI?</th>
-                    </tr>
-                  </thead>
-                  <tbody id="aciTypeConfigBody"></tbody>
-                </table>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -1001,40 +1076,35 @@
     </div>
   </div>
 
-  <!-- MODAL PENGAJUAN ACI UPDATE + UPLOAD PDF -->
-  <div class="modal fade no-print" id="aciRequestModal" tabindex="-1">
+  <!-- MODAL UPDATE ACI / PENGAJUAN INSPEKSI + UPLOAD PDF -->
+  <div class="modal fade no-print" id="aciModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header bg-dark text-white">
-          <h5 class="modal-title"><i class="bi bi-shield-check text-warning me-2"></i>Pengajuan Inspeksi & ACI Update</h5>
+          <h5 class="modal-title" id="aciModalTitle"><i class="bi bi-file-earmark-pdf-fill text-warning me-2"></i>Update & Pengajuan ACI</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <form onsubmit="submitAciRequestForm(event)">
           <div class="modal-body">
-            <input type="hidden" id="aciReqKode">
-            <input type="hidden" id="aciReqJenis">
-            <input type="hidden" id="aciReqOldExp">
+            <input type="hidden" id="aciModalKode">
+            <input type="hidden" id="aciModalJenis">
+            <input type="hidden" id="aciModalOldExp">
 
-            <div class="p-3 rounded bg-light border mb-3">
-              <div class="small text-muted">Unit yang Diajukan:</div>
-              <div class="fw-bold fs-5 text-primary" id="aciReqUnitLabel">-</div>
-              <div class="small mt-1">Expired Date Sebelumnya: <strong id="aciReqOldExpLabel" class="text-danger">-</strong></div>
+            <div class="p-3 rounded bg-light border mb-3 small">
+              <div><strong>Unit MHE:</strong> <span class="text-primary fw-bold" id="aciModalUnitDesc">-</span></div>
+              <div><strong>Expired Date Saat Ini:</strong> <span class="fw-bold" id="aciModalOldExpDesc">-</span></div>
+              <div class="text-info-emphasis mt-1"><i class="bi bi-info-circle me-1"></i>Masa berlaku ACI adalah <strong>1 bulan</strong> dari tanggal update yang dipilih.</div>
             </div>
 
             <div class="mb-3">
-              <label class="form-label fw-bold small">Tanggal ACI Update (Tanggal Inspeksi)</label>
-              <input type="date" class="form-control fw-bold" id="aciReqTanggal" required onchange="previewAciNextExpiry()">
-              <div class="form-text text-success fw-semibold" id="aciNextExpPreview">
-                Masa berlaku baru setelah Done Update: +1 bulan dari tanggal ACI update.
-              </div>
+              <label class="form-label fw-bold small">Pilih Tanggal ACI yang Di-update</label>
+              <input type="date" class="form-control fw-bold" id="aciModalUpdateDate" onchange="previewAciNextExpiry()" required>
+              <div class="form-text text-success fw-semibold" id="aciModalNextExpPreview"></div>
             </div>
 
             <div class="mb-2">
-              <label class="form-label fw-bold small">
-                <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF Hasil Inspeksi ACI (Maks. 5 MB)
-              </label>
-              <input type="file" class="form-control" id="aciReqPdfFile" accept=".pdf,image/*" required>
-              <div class="form-text small">File akan otomatis tersimpan ke folder Google Drive <code>MHE_INSPECTION_ACI_PDF</code>.</div>
+              <label class="form-label fw-bold small">Upload Document PDF Inspeksi / ACI (Maks. 5 MB)</label>
+              <input type="file" class="form-control form-control-sm" id="aciModalPdfFile" accept="application/pdf,.pdf" required>
             </div>
           </div>
           <div class="modal-footer">
@@ -1098,8 +1168,11 @@
               <select class="form-select" id="revGudang" required></select>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-bold small">ID Code Unit (Revisi)</label>
-              <input type="text" class="form-control fw-bold text-primary" id="revKodeBaru" required>
+              <label class="form-label fw-bold small d-flex justify-content-between align-items-center">
+                <span>ID Code Unit (Revisi)</span>
+                <span id="revKodeStatusBadge" class="small"></span>
+              </label>
+              <input type="text" class="form-control fw-bold text-primary text-uppercase" id="revKodeBaru" oninput="checkDuplicateRevCode()" required>
             </div>
             <div class="row g-2 mb-3">
               <div class="col-8">
@@ -1418,39 +1491,27 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwbB0SbHQ7MsTMxqC27O-W2j1smB5OeqNpUQ5wxJqlpVgVCe3kW-i_AwM_PQPej8Ovo/exec';
 
+    const TOOL_CHECKLIST_ITEMS = [
+      'Kondisi bodi / struktur / rangka utama (tidak retak/penyok berat)',
+      'Roda / roller / stopper / sistem gerak lancar & tidak macet',
+      'Sistem rem / pengunci / tuas kontrol berfungsi normal',
+      'Komponen kelistrikan / baterai / sensor / seal / kabel aman',
+      'Label ID / marka keselamatan / kebersihan area alat terjaga'
+    ];
+
     let appState = {
-      warehouses: [],
-      mheTypes: [],
-      masterData: [],
-      unitInventory: [],
-      lostUnits: [],
-      transactions: [],
-      conditionLogs: [],
-      adjustments: [],
-      stockTakeLogs: [],
-      aciTypeRules: {},
-      aciRequiredUnits: [],
-      aciNeedRequestList: [],
-      aciRequests: []
+      warehouses: [], mheTypes: [], masterData: [], unitInventory: [], lostUnits: [],
+      transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [], inspectionLogs: [],
+      aciTypeRules: {}, aciRequiredUnits: [], aciNeedRequestList: [], aciRequests: []
     };
     let currentUser = null;
     let selectedCodes = [];
     let currentEditingTx = null;
     let stockTakeDraft = {};
-    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, aciRequestModalObj, whChartInstance, catChartInstance;
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function escapeJsArg(str) {
-      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
+    let toolChecklistDraft = {};
+    let localInspectionLogs = [];
+    let aciUnitMap = {};
+    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, aciModalObj, whChartInstance, catChartInstance;
 
     document.addEventListener('DOMContentLoaded', () => {
       txModalObj = new bootstrap.Modal(document.getElementById('txModal'));
@@ -1458,7 +1519,7 @@
       sidebarObj = new bootstrap.Offcanvas(document.getElementById('warehouseSidebar'));
       adjEditModalObj = new bootstrap.Modal(document.getElementById('adjEditModal'));
       condModalObj = new bootstrap.Modal(document.getElementById('condModal'));
-      aciRequestModalObj = new bootstrap.Modal(document.getElementById('aciRequestModal'));
+      aciModalObj = new bootstrap.Modal(document.getElementById('aciModal'));
 
       setInterval(() => {
         const el = document.getElementById('liveClock');
@@ -1475,14 +1536,23 @@
 
       const savedSession = sessionStorage.getItem('mhe_auth');
       if (savedSession) {
-        try {
-          const creds = JSON.parse(savedSession);
-          authenticateAndLoad(creds.user, creds.pass, true);
-        } catch (e) {
-          sessionStorage.removeItem('mhe_auth');
-        }
+        const creds = JSON.parse(savedSession);
+        authenticateAndLoad(creds.user, creds.pass, true);
       }
     });
+
+    function normalizeUnitCodeClient(code) {
+      return String(code || '').replace(/\s+/g, '').toUpperCase();
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function navigateSubpage(pageKey) {
       const validPages = ['dashboard', 'master', 'condition', 'transfer', 'adjustment', 'stocktake', 'inspection'];
@@ -1524,7 +1594,7 @@
       const inventory = appState.unitInventory || [];
 
       codes.forEach((code, idx) => {
-        const unitInfo = inventory.find(u => String(u.kode).trim().toLowerCase() === code.toLowerCase());
+        const unitInfo = inventory.find(u => normalizeUnitCodeClient(u.kode) === normalizeUnitCodeClient(code));
         const jenis = (unitInfo && unitInfo.jenis) ? unitInfo.jenis : (fallbackList[idx] || fallbackList[0] || 'MHE Unit');
 
         if (!grouped[jenis]) grouped[jenis] = { jenis: jenis, codes: [], qty: 0 };
@@ -1568,17 +1638,11 @@
 
         sessionStorage.setItem('mhe_auth', JSON.stringify({ user, pass }));
         currentUser = { ...data.user, pass };
-        appState = {
-          ...data,
-          aciTypeRules: data.aciTypeRules || {},
-          aciRequiredUnits: Array.isArray(data.aciRequiredUnits) ? data.aciRequiredUnits : [],
-          aciNeedRequestList: Array.isArray(data.aciNeedRequestList) ? data.aciNeedRequestList : [],
-          aciRequests: Array.isArray(data.aciRequests) ? data.aciRequests : []
-        };
+        appState = data;
 
         document.getElementById('loginScreen').classList.add('d-none');
         document.getElementById('appScreen').classList.remove('d-none');
-        document.getElementById('userBadge').innerHTML = `<i class="bi bi-person-circle me-1"></i>${escapeHtml(currentUser.nama)} (${escapeHtml(currentUser.role)})`;
+        document.getElementById('userBadge').innerHTML = `<i class="bi bi-person-circle me-1"></i>${currentUser.nama} (${currentUser.role})`;
 
         if (currentUser.role !== 'ADMIN') {
           document.getElementById('btnExport').classList.add('d-none');
@@ -1605,10 +1669,7 @@
 
     async function loadData() {
       if (!currentUser) return;
-      const refreshBtn = document.getElementById('btnRefresh');
-      if (refreshBtn) refreshBtn.disabled = true;
       await authenticateAndLoad(currentUser.username, currentUser.pass, true);
-      if (refreshBtn) refreshBtn.disabled = false;
     }
 
     function updateNavBadges() {
@@ -1631,7 +1692,7 @@
 
       const aciBadge = document.getElementById('navAciAlertBadge');
       if (aciAlertCount > 0) {
-        aciBadge.innerText = `${aciAlertCount} Alert`;
+        aciBadge.innerText = aciAlertCount;
         aciBadge.classList.remove('d-none');
       } else {
         aciBadge.classList.add('d-none');
@@ -1639,7 +1700,7 @@
     }
 
     function populateDropdowns() {
-      const whOpts = appState.warehouses.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+      const whOpts = appState.warehouses.map(w => `<option value="${w}">${w}</option>`).join('');
       const allWhOpts = `<option value="">Semua Gudang</option>` + whOpts;
 
       document.getElementById('pengirim').innerHTML = whOpts;
@@ -1652,26 +1713,17 @@
       document.getElementById('adjAddGudang').innerHTML = whOpts;
       document.getElementById('revGudang').innerHTML = whOpts;
 
-      const prevAciWh = document.getElementById('aciFilterWh').value;
-      document.getElementById('aciFilterWh').innerHTML = allWhOpts;
-      if (prevAciWh) document.getElementById('aciFilterWh').value = prevAciWh;
-
       const prevStWh = document.getElementById('stFilterWh').value;
       document.getElementById('stFilterWh').innerHTML = whOpts;
       if (prevStWh && appState.warehouses.includes(prevStWh)) {
         document.getElementById('stFilterWh').value = prevStWh;
       }
 
-      const prevStType = document.getElementById('stFilterType').value;
-      const typeOpts = appState.mheTypes.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      const typeOpts = appState.mheTypes.map(m => `<option value="${m}">${m}</option>`).join('');
       document.getElementById('jenisMhe').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
       document.getElementById('masterFilterType').innerHTML = `<option value="">Semua Jenis MHE</option>` + typeOpts;
       document.getElementById('stFilterType').innerHTML = `<option value="">-- Semua Jenis MHE di Gudang Ini --</option>` + typeOpts;
-      if (prevStType && appState.mheTypes.includes(prevStType)) {
-        document.getElementById('stFilterType').value = prevStType;
-      }
-
-      document.getElementById('mheDatalist').innerHTML = appState.mheTypes.map(m => `<option value="${escapeHtml(m)}">`).join('');
+      document.getElementById('mheDatalist').innerHTML = appState.mheTypes.map(m => `<option value="${m}">`).join('');
     }
 
     function handleGlobalUnitSearch() {
@@ -1697,15 +1749,13 @@
 
         const onClickAction = u.isLost
           ? `navigateSubpage('transfer'); document.getElementById('unitSearchResults').classList.add('d-none');`
-          : `openWarehouseSidebar('${escapeJsArg(u.currentWarehouse)}', '${escapeJsArg(u.kode)}')`;
-
-        const lokasiLabel = u.isLost ? `LOST (${escapeHtml(u.lostRoute || '-')})` : escapeHtml(u.currentWarehouse);
+          : `openWarehouseSidebar('${u.currentWarehouse}', '${u.kode}')`;
 
         return `
           <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="cursor:pointer;" onclick="${onClickAction}">
             <div>
               <div class="fw-bold text-primary small">${escapeHtml(u.kode)} <span class="text-dark fw-normal">- ${escapeHtml(u.jenis)}</span></div>
-              <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${lokasiLabel}</strong></small>
+              <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Lokasi: <strong>${u.isLost ? 'LOST (' + escapeHtml(u.lostRoute || '-') + ')' : escapeHtml(u.currentWarehouse)}</strong></small>
             </div>
             <div class="text-end">${condBadge}</div>
           </div>
@@ -1771,7 +1821,7 @@
             <span class="fw-bold text-primary">${escapeHtml(u.kode)}</span>
             <small class="text-muted d-block" style="font-size:0.74rem;">${escapeHtml(u.jenis)}</small>
           </div>
-          <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="mutasiDariSidebar('${escapeJsArg(wh)}', '${escapeJsArg(u.kode)}')">
+          <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="mutasiDariSidebar('${wh}', '${u.kode}')">
             Mutasi &rarr;
           </button>
         </div>
@@ -1814,7 +1864,7 @@
             <td><div class="fw-semibold">${escapeHtml(u.jenis)}</div><small class="text-muted">${escapeHtml(u.currentWarehouse)}</small></td>
             <td><small class="text-danger">${escapeHtml(u.repairNote || '-')}</small></td>
             <td>
-              <button class="btn btn-sm btn-success py-0 px-2" style="font-size:0.74rem;" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
+              <button class="btn btn-xs btn-success py-0 px-2" style="font-size:0.74rem;" onclick='openCondModal(${JSON.stringify(u)}, "Good")'>
                 Selesai
               </button>
             </td>
@@ -1852,7 +1902,7 @@
       document.getElementById('matrixHead').innerHTML = `
         <tr>
           <th>Jenis Material Handling Equipment (MHE)</th>
-          ${whList.map(w => `<th class="text-center text-primary wh-link" onclick="openWarehouseSidebar('${escapeJsArg(w)}')">${escapeHtml(w)}</th>`).join('')}
+          ${whList.map(w => `<th class="text-center text-primary wh-link" onclick="openWarehouseSidebar('${w}')">${escapeHtml(w)}</th>`).join('')}
           <th class="text-center bg-primary text-white">Total Standby</th>
         </tr>
       `;
@@ -1953,7 +2003,7 @@
             <td>${lokasiHtml}</td>
             <td>${mutasiBadge}</td>
             <td>${condBadge}</td>
-            <td class="text-center fw-bold">${escapeHtml(u.qty)}</td>
+            <td class="text-center fw-bold">${u.qty}</td>
           </tr>
         `;
       }).join('');
@@ -2143,7 +2193,7 @@
             <td>${escapeHtml(u.lostRoute || '-')}</td>
             <td><span class="badge badge-lost">LOST (Tidak di Pengirim/Penerima)</span></td>
             <td class="text-center">
-              <button class="btn btn-sm btn-warning fw-bold py-0 px-2" onclick="arahkanUnitDitemukan('${escapeJsArg(u.kode)}', '${escapeJsArg(u.jenis)}', '${escapeJsArg(u.lostFromSjmhe || u.lastSjmhe || '')}', '${escapeJsArg(u.lostRoute || '')}')">
+              <button class="btn btn-sm btn-warning fw-bold py-0 px-2" onclick="arahkanUnitDitemukan('${u.kode}', '${u.jenis}', '${u.lostFromSjmhe || u.lastSjmhe || ''}', '${u.lostRoute || ''}')">
                 <i class="bi bi-search-heart me-1"></i>Unit Ditemukan
               </button>
             </td>
@@ -2220,11 +2270,11 @@
         if (isLostRow) {
           const codesInTx = String(tx.kodeUnit || '').split(',').map(c => c.trim()).filter(Boolean);
           const stillLostCodes = codesInTx.filter(c =>
-            (appState.unitInventory || []).some(u => u.kode.toLowerCase() === c.toLowerCase() && u.isLost)
+            (appState.unitInventory || []).some(u => normalizeUnitCodeClient(u.kode) === normalizeUnitCodeClient(c) && u.isLost)
           );
           if (stillLostCodes.length > 0) {
             const firstCode = stillLostCodes[0];
-            foundBtnHtml = `<button class="btn btn-sm btn-warning fw-bold me-1 py-0 px-2" onclick="arahkanUnitDitemukan('${escapeJsArg(firstCode)}', '${escapeJsArg(tx.jenisMhe)}', '${escapeJsArg(tx.noSjmhe)}', '${escapeJsArg(tx.pengirim + ' → ' + tx.penerima)}')" title="Pulihkan unit ditemukan ke Adjustment">
+            foundBtnHtml = `<button class="btn btn-sm btn-warning fw-bold me-1 py-0 px-2" onclick="arahkanUnitDitemukan('${firstCode}', '${tx.jenisMhe}', '${tx.noSjmhe}', '${tx.pengirim} → ${tx.penerima}')" title="Pulihkan unit ditemukan ke Adjustment">
               <i class="bi bi-search-heart me-1"></i>Unit Ditemukan
             </button>`;
           } else {
@@ -2240,24 +2290,24 @@
           : '';
 
         const btnPdfKirim = tx.pdfKirim
-          ? `<a href="${escapeHtml(tx.pdfKirim)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Kirim</a>`
+          ? `<a href="${tx.pdfKirim}" target="_blank" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Kirim</a>`
           : `<span class="text-muted small">-</span>`;
 
         const btnPdfTerima = tx.pdfTerima
-          ? `<a href="${escapeHtml(tx.pdfTerima)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Terima</a>`
+          ? `<a href="${tx.pdfTerima}" target="_blank" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Terima</a>`
           : `<span class="text-muted small">-</span>`;
 
         const grouped = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
         const jenisSummary = grouped.length > 0
-          ? grouped.map(g => `${escapeHtml(g.jenis)} (${g.qty})`).join(', ')
-          : `${escapeHtml(tx.jenisMhe)} (${escapeHtml(tx.qty)})`;
+          ? grouped.map(g => `${g.jenis} (${g.qty})`).join(', ')
+          : `${tx.jenisMhe} (${tx.qty})`;
 
         return `<tr class="${isLostRow ? 'row-lost' : ''}">
           <td class="fw-bold text-primary">${escapeHtml(tx.noSjmhe)}</td>
           <td>${statusBadge}</td>
           <td>${escapeHtml(tx.pengirim)} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${escapeHtml(tx.penerima)}</td>
           <td>
-            <div class="fw-semibold">${jenisSummary}</div>
+            <div class="fw-semibold">${escapeHtml(jenisSummary)}</div>
             <small class="text-muted">${escapeHtml(tx.kodeUnit)}</small>
             ${missingAlertHtml}
           </td>
@@ -2287,13 +2337,16 @@
         targetWh = rute.split('→')[1].trim();
       }
 
-      const unitObj = (appState.unitInventory || []).find(u => u.kode.toLowerCase() === kodeUnit.toLowerCase());
+      const unitObj = (appState.unitInventory || []).find(u => normalizeUnitCodeClient(u.kode) === normalizeUnitCodeClient(kodeUnit));
       const resolvedJenis = (unitObj && unitObj.jenis) ? unitObj.jenis : (jenisMhe || 'New Roller Pallet');
 
       document.getElementById('adjFormMode').value = 'FOUND_UNIT';
       document.getElementById('adjFoundSjmhe').value = noSjmhe || '';
       document.getElementById('adjAddKode').value = kodeUnit;
       document.getElementById('adjAddKode').readOnly = true;
+      document.getElementById('btnAutoAdjCode').disabled = true;
+      document.getElementById('adjKodeStatusBadge').innerHTML = '';
+      document.getElementById('adjAddKode').classList.remove('is-invalid', 'is-valid');
       document.getElementById('adjAddJenis').value = resolvedJenis;
       document.getElementById('adjAddQty').value = 1;
       document.getElementById('adjAddAlasan').value = `Unit ditemukan kembali (eks selisih pengiriman ${noSjmhe || ''})`;
@@ -2310,6 +2363,7 @@
       document.getElementById('adjFormSubtitle').innerText = 'Tentukan gudang aktual tempat unit ditemukan untuk mengembalikan stok dari status LOST.';
       document.getElementById('adjGudangLabel').innerText = 'Gudang Ditemukan (Lokasi Aktual)';
       document.getElementById('btnPostingAdd').className = 'btn btn-success fw-bold w-100';
+      document.getElementById('btnPostingAdd').disabled = false;
       document.getElementById('btnPostingAdd').innerHTML = '<i class="bi bi-check-circle me-1"></i>Posting Pemulihan';
       document.getElementById('btnCancelFoundMode').classList.remove('d-none');
 
@@ -2321,6 +2375,9 @@
       document.getElementById('adjFoundSjmhe').value = '';
       document.getElementById('adjAddForm').reset();
       document.getElementById('adjAddKode').readOnly = false;
+      document.getElementById('btnAutoAdjCode').disabled = false;
+      document.getElementById('adjKodeStatusBadge').innerHTML = '';
+      document.getElementById('adjAddKode').classList.remove('is-invalid', 'is-valid');
       document.getElementById('adjAddQty').value = 1;
 
       document.getElementById('foundUnitBanner').classList.add('d-none');
@@ -2328,6 +2385,7 @@
       document.getElementById('adjFormSubtitle').innerText = 'Tambahkan unit MHE baru ke master gudang dan klik Posting untuk langsung menyimpannya ke database.';
       document.getElementById('adjGudangLabel').innerText = 'Gudang Penempatan';
       document.getElementById('btnPostingAdd').className = 'btn btn-warning fw-bold w-100';
+      document.getElementById('btnPostingAdd').disabled = false;
       document.getElementById('btnPostingAdd').innerHTML = '<i class="bi bi-send-check me-1"></i>Posting';
       document.getElementById('btnCancelFoundMode').classList.add('d-none');
     }
@@ -2337,7 +2395,7 @@
       renderSelectedChips();
       filterAvailableUnits();
       const st = document.getElementById('status').value;
-      document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF ${escapeHtml(st)} (Maks. 5 MB)`;
+      document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Upload Dokumen PDF ${st} (Maks. 5 MB)`;
     }
 
     function filterAvailableUnits() {
@@ -2357,12 +2415,12 @@
       document.getElementById('availUnitCount').innerText = `${available.length} unit tersedia`;
 
       if (!available.length) {
-        picker.innerHTML = `<option value="">-- Tidak ada unit tersedia di ${escapeHtml(whPengirim)} --</option>`;
+        picker.innerHTML = `<option value="">-- Tidak ada unit tersedia di ${whPengirim} --</option>`;
         return;
       }
 
       picker.innerHTML = `<option value="">-- Pilih ID Unit (${available.length} tersedia) --</option>` +
-        available.map(u => `<option value="${escapeHtml(u.kode)}" data-jenis="${escapeHtml(u.jenis)}">${escapeHtml(u.kode)} — ${escapeHtml(u.jenis)}</option>`).join('');
+        available.map(u => `<option value="${u.kode}" data-jenis="${u.jenis}">${escapeHtml(u.kode)} — ${escapeHtml(u.jenis)}</option>`).join('');
     }
 
     function addSelectedUnit() {
@@ -2386,7 +2444,7 @@
       selectedCodes = raw.split(',').map(s => s.trim()).filter(Boolean);
       const container = document.getElementById('selectedUnitsChips');
       container.innerHTML = selectedCodes.map(c =>
-        `<span class="unit-chip">${escapeHtml(c)} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${escapeJsArg(c)}')"></i></span>`
+        `<span class="unit-chip">${escapeHtml(c)} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
       ).join('');
       if (selectedCodes.length > 0) document.getElementById('qty').value = selectedCodes.length;
     }
@@ -2394,7 +2452,7 @@
     function renderSelectedChips() {
       const container = document.getElementById('selectedUnitsChips');
       container.innerHTML = selectedCodes.map(c =>
-        `<span class="unit-chip">${escapeHtml(c)} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${escapeJsArg(c)}')"></i></span>`
+        `<span class="unit-chip">${escapeHtml(c)} <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer;" onclick="removeSelectedUnit('${c}')"></i></span>`
       ).join('');
       document.getElementById('kodeUnit').value = selectedCodes.join(', ');
       if (selectedCodes.length > 0) document.getElementById('qty').value = selectedCodes.length;
@@ -2450,7 +2508,7 @@
       document.getElementById('rowIndex').value = tx.rowIndex;
       const savedPdf = (tx.status === 'Penerimaan') ? tx.pdfTerima : tx.pdfKirim;
       document.getElementById('currentPdfNotice').innerHTML = savedPdf
-        ? `Dokumen tersimpan: <a href="${escapeHtml(savedPdf)}" target="_blank" rel="noopener noreferrer">Buka PDF Saat Ini</a> (pilih file baru jika ingin mengganti).`
+        ? `Dokumen tersimpan: <a href="${savedPdf}" target="_blank">Buka PDF Saat Ini</a> (pilih file baru jika ingin mengganti).`
         : 'Belum ada dokumen PDF terlampir untuk status ini.';
       document.getElementById('modalTitle').innerText = `Revisi / Upload PDF: ${tx.noSjmhe} (${tx.status})`;
       document.getElementById('noSjmhe').value = tx.noSjmhe;
@@ -2572,7 +2630,7 @@
       document.getElementById('sjDriver').innerText = tx.driverInfo || '-';
       document.getElementById('sjPicPengirim').innerText = `( ${tx.checker} )`;
 
-      const keterangan = escapeHtml(tx.keterangan || 'Baik / Lengkap');
+      const keterangan = tx.keterangan || 'Baik / Lengkap';
       const groupedItems = groupUnitsByType(tx.kodeUnit, tx.jenisMhe);
       const tbody = document.getElementById('sjTableBody');
 
@@ -2586,7 +2644,7 @@
               <td class="fw-semibold">${escapeHtml(item.jenis)}</td>
               <td>${escapeHtml(item.codes.join(', '))}</td>
               <td class="text-center fw-bold">${item.qty} Unit</td>
-              <td>${keterangan}</td>
+              <td>${escapeHtml(keterangan)}</td>
             </tr>
           `;
         }).join('');
@@ -2607,8 +2665,8 @@
             <td class="text-center">1</td>
             <td>${escapeHtml(tx.jenisMhe)}</td>
             <td>${escapeHtml(tx.kodeUnit)}</td>
-            <td class="text-center fw-bold">${escapeHtml(tx.qty)} Unit</td>
-            <td>${keterangan}</td>
+            <td class="text-center fw-bold">${tx.qty} Unit</td>
+            <td>${escapeHtml(keterangan)}</td>
           </tr>
         `;
       }
@@ -2617,6 +2675,127 @@
       qrContainer.innerHTML = '';
       new QRCode(qrContainer, { text: `${tx.noSjmhe}|${tx.pengirim}->${tx.penerima}|${tx.qty}Unit`, width: 64, height: 64 });
       printModalObj.show();
+    }
+
+    function checkDuplicateAdjCode() {
+      const mode = document.getElementById('adjFormMode').value || 'ADD';
+      const inputEl = document.getElementById('adjAddKode');
+      const badgeEl = document.getElementById('adjKodeStatusBadge');
+      const btnSubmit = document.getElementById('btnPostingAdd');
+      const rawVal = inputEl.value.trim();
+
+      if (!rawVal || mode !== 'ADD') {
+        badgeEl.innerHTML = '';
+        inputEl.classList.remove('is-invalid', 'is-valid');
+        btnSubmit.disabled = false;
+        return false;
+      }
+
+      const normInput = normalizeUnitCodeClient(rawVal);
+      const existingUnit = (appState.unitInventory || []).find(
+        u => normalizeUnitCodeClient(u.kode) === normInput
+      );
+
+      if (existingUnit) {
+        const locLabel = existingUnit.isLost ? 'LOST' : existingUnit.currentWarehouse;
+        badgeEl.innerHTML = `<span class="text-danger fw-bold"><i class="bi bi-x-circle-fill"></i> Sudah ada (${escapeHtml(locLabel)})</span>`;
+        inputEl.classList.add('is-invalid');
+        inputEl.classList.remove('is-valid');
+        btnSubmit.disabled = true;
+        return true;
+      } else {
+        badgeEl.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Tersedia</span>`;
+        inputEl.classList.remove('is-invalid');
+        inputEl.classList.add('is-valid');
+        btnSubmit.disabled = false;
+        return false;
+      }
+    }
+
+    function generateNextUnitCode() {
+      const currentVal = document.getElementById('adjAddKode').value.trim().toUpperCase();
+      const jenisVal = document.getElementById('adjAddJenis').value.trim().toLowerCase();
+      const inv = appState.unitInventory || [];
+
+      let prefix = '';
+      const matchPrefix = currentVal.match(/^([A-Z]+-?)/);
+      if (matchPrefix) {
+        prefix = matchPrefix[1];
+      } else if (jenisVal) {
+        const sameTypeUnit = inv.find(u => u.jenis.toLowerCase() === jenisVal);
+        if (sameTypeUnit) {
+          const m = sameTypeUnit.kode.toUpperCase().match(/^([A-Z]+-?)/);
+          if (m) prefix = m[1];
+        }
+      }
+
+      if (!prefix) {
+        alert('Ketik awalan kode (misal: RLP- atau SFC-) atau pilih Nama / Jenis MHE terlebih dahulu, lalu klik Auto.');
+        return;
+      }
+
+      const normPrefix = prefix.replace(/-/g, '');
+      let maxNum = 0;
+      let padLength = 3;
+
+      inv.forEach(u => {
+        const cleanCode = normalizeUnitCodeClient(u.kode);
+        if (cleanCode.startsWith(normPrefix)) {
+          const numPart = cleanCode.slice(normPrefix.length);
+          if (/^\d+$/.test(numPart)) {
+            const num = parseInt(numPart, 10);
+            if (num > maxNum) maxNum = num;
+            if (numPart.length > padLength) padLength = numPart.length;
+          }
+        }
+      });
+
+      const nextCode = prefix + String(maxNum + 1).padStart(padLength, '0');
+      document.getElementById('adjAddKode').value = nextCode;
+      checkDuplicateAdjCode();
+    }
+
+    function checkDuplicateRevCode() {
+      const inputEl = document.getElementById('revKodeBaru');
+      const badgeEl = document.getElementById('revKodeStatusBadge');
+      const btnSubmit = document.getElementById('btnPostingRevise');
+      const oldCode = document.getElementById('revKodeLama').value.trim();
+      const newCode = inputEl.value.trim();
+
+      if (!newCode) {
+        badgeEl.innerHTML = '';
+        inputEl.classList.remove('is-invalid', 'is-valid');
+        btnSubmit.disabled = false;
+        return false;
+      }
+
+      const normOld = normalizeUnitCodeClient(oldCode);
+      const normNew = normalizeUnitCodeClient(newCode);
+
+      if (normNew === normOld) {
+        badgeEl.innerHTML = `<span class="text-muted">Kode sama</span>`;
+        inputEl.classList.remove('is-invalid', 'is-valid');
+        btnSubmit.disabled = false;
+        return false;
+      }
+
+      const conflictUnit = (appState.unitInventory || []).find(
+        u => normalizeUnitCodeClient(u.kode) === normNew
+      );
+
+      if (conflictUnit) {
+        badgeEl.innerHTML = `<span class="text-danger fw-bold"><i class="bi bi-x-circle-fill"></i> Dipakai unit lain!</span>`;
+        inputEl.classList.add('is-invalid');
+        inputEl.classList.remove('is-valid');
+        btnSubmit.disabled = true;
+        return true;
+      } else {
+        badgeEl.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Tersedia</span>`;
+        inputEl.classList.remove('is-invalid');
+        inputEl.classList.add('is-valid');
+        btnSubmit.disabled = false;
+        return false;
+      }
     }
 
     function renderAdjustmentView() {
@@ -2643,7 +2822,7 @@
             <td>${escapeHtml(u.jenis)}</td>
             <td>${escapeHtml(u.openingWarehouse || '-')}</td>
             <td>${locBadge}</td>
-            <td class="text-center fw-bold">${escapeHtml(u.qty)}</td>
+            <td class="text-center fw-bold">${u.qty}</td>
             <td class="text-center">
               <button class="btn btn-sm btn-outline-primary" onclick='openAdjEditModal(${JSON.stringify(u)})'>
                 <i class="bi bi-pencil-square me-1"></i>Revisi ID / Hapus
@@ -2679,7 +2858,7 @@
             <td class="text-muted">${escapeHtml(a.kodeLama)}</td>
             <td class="fw-bold text-primary">${escapeHtml(a.kodeBaru)}</td>
             <td>${escapeHtml(a.jenisMhe)}</td>
-            <td class="text-center fw-bold">${escapeHtml(a.qty)}</td>
+            <td class="text-center fw-bold">${a.qty}</td>
             <td>${escapeHtml(a.picAndNote)}</td>
             ${delBtnHtml}
           </tr>
@@ -2711,9 +2890,15 @@
 
     async function submitAddAdjustment(e) {
       e.preventDefault();
-      const btn = document.getElementById('btnPostingAdd');
       const mode = document.getElementById('adjFormMode').value || 'ADD';
-      const kodeVal = document.getElementById('adjAddKode').value.trim();
+
+      if (mode === 'ADD' && checkDuplicateAdjCode()) {
+        alert('ID Code Unit sudah terdaftar! Gunakan nomor lain atau klik tombol Auto.');
+        return;
+      }
+
+      const btn = document.getElementById('btnPostingAdd');
+      const kodeVal = document.getElementById('adjAddKode').value.trim().toUpperCase();
 
       btn.disabled = true;
       btn.innerText = 'Posting...';
@@ -2750,6 +2935,9 @@
         ? unit.currentWarehouse
         : (unit.openingWarehouse || appState.warehouses[0]);
       document.getElementById('revKodeBaru').value = unit.kode;
+      document.getElementById('revKodeBaru').classList.remove('is-invalid', 'is-valid');
+      document.getElementById('revKodeStatusBadge').innerHTML = '';
+      document.getElementById('btnPostingRevise').disabled = false;
       document.getElementById('revJenisMhe').value = unit.jenis;
       document.getElementById('revQty').value = unit.qty || 1;
       document.getElementById('revAlasan').value = '';
@@ -2759,6 +2947,11 @@
 
     async function submitReviseAdjustment(e) {
       e.preventDefault();
+      if (checkDuplicateRevCode()) {
+        alert('ID Code Unit revisi sudah digunakan oleh unit lain!');
+        return;
+      }
+
       const btn = document.getElementById('btnPostingRevise');
       btn.disabled = true;
       btn.innerText = 'Posting...';
@@ -2775,7 +2968,7 @@
           masterRowIndex: document.getElementById('revMasterRowIndex').value,
           kodeLama: document.getElementById('revKodeLama').value,
           gudang: document.getElementById('revGudang').value,
-          kodeBaru: document.getElementById('revKodeBaru').value.trim(),
+          kodeBaru: document.getElementById('revKodeBaru').value.trim().toUpperCase(),
           jenisMhe: document.getElementById('revJenisMhe').value.trim(),
           qty: Number(document.getElementById('revQty').value) || 1,
           alasan: document.getElementById('revAlasan').value.trim()
@@ -2826,17 +3019,6 @@
       ).sort((a, b) => a.kode.localeCompare(b.kode));
     }
 
-    function ensureStockTakeDraft(u) {
-      if (!stockTakeDraft[u.kode]) {
-        stockTakeDraft[u.kode] = {
-          statusFisik: 'Available',
-          kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
-          catatan: ''
-        };
-      }
-      return stockTakeDraft[u.kode];
-    }
-
     function renderStockTakeForm() {
       const units = getFilteredStockTakeUnits();
       const tbody = document.getElementById('stockTakeTableBody');
@@ -2849,7 +3031,15 @@
       }
 
       tbody.innerHTML = units.map((u, idx) => {
-        const draft = ensureStockTakeDraft(u);
+        if (!stockTakeDraft[u.kode]) {
+          stockTakeDraft[u.kode] = {
+            statusFisik: 'Available',
+            kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+            catatan: ''
+          };
+        }
+
+        const draft = stockTakeDraft[u.kode];
         const isAvail = draft.statusFisik === 'Available';
         const isGood = draft.kondisi === 'Good';
 
@@ -2880,20 +3070,20 @@
             <td>${escapeHtml(u.jenis)}</td>
             <td class="text-center text-nowrap">
               <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn ${isAvail ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setStockTakePresence('${escapeJsArg(u.kode)}', 'Available')">
+                <button type="button" class="btn ${isAvail ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setStockTakePresence('${u.kode}', 'Available')">
                   <i class="bi bi-check-lg"></i> Available
                 </button>
-                <button type="button" class="btn ${!isAvail ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setStockTakePresence('${escapeJsArg(u.kode)}', 'Unavailable')">
+                <button type="button" class="btn ${!isAvail ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setStockTakePresence('${u.kode}', 'Unavailable')">
                   <i class="bi bi-x-lg"></i> Unavailable
                 </button>
               </div>
             </td>
             <td class="text-center text-nowrap">
               <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn ${isGood ? 'btn-primary fw-bold' : 'btn-outline-primary'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${escapeJsArg(u.kode)}', 'Good')">
+                <button type="button" class="btn ${isGood ? 'btn-primary fw-bold' : 'btn-outline-primary'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${u.kode}', 'Good')">
                   Good
                 </button>
-                <button type="button" class="btn ${!isGood && isAvail ? 'btn-warning fw-bold text-dark' : 'btn-outline-warning text-dark'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${escapeJsArg(u.kode)}', 'Not Good')">
+                <button type="button" class="btn ${!isGood && isAvail ? 'btn-warning fw-bold text-dark' : 'btn-outline-warning text-dark'}" ${!isAvail ? 'disabled' : ''} onclick="setStockTakeCondition('${u.kode}', 'Not Good')">
                   Not Good
                 </button>
               </div>
@@ -2901,7 +3091,7 @@
             <td>
               <input type="text" class="form-control form-control-sm" value="${escapeHtml(draft.catatan)}"
                 placeholder="${isAvail ? 'Catatan kondisi (opsional)...' : 'Alasan unit tidak ditemukan...'}"
-                oninput="setStockTakeNote('${escapeJsArg(u.kode)}', this.value)">
+                oninput="setStockTakeNote('${u.kode}', this.value)">
             </td>
             <td class="text-center text-nowrap">${adjColHtml}</td>
           </tr>
@@ -2934,7 +3124,8 @@
     function markAllStockTake(statusFisik) {
       const units = getFilteredStockTakeUnits();
       units.forEach(u => {
-        ensureStockTakeDraft(u).statusFisik = statusFisik;
+        if (!stockTakeDraft[u.kode]) stockTakeDraft[u.kode] = { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
+        stockTakeDraft[u.kode].statusFisik = statusFisik;
       });
       renderStockTakeForm();
     }
@@ -2949,7 +3140,11 @@
       const byType = {};
 
       units.forEach(u => {
-        const d = ensureStockTakeDraft(u);
+        const d = stockTakeDraft[u.kode] || {
+          statusFisik: 'Available',
+          kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+          catatan: ''
+        };
 
         if (!byType[u.jenis]) {
           byType[u.jenis] = { jenis: u.jenis, sistem: 0, avail: 0, unavail: 0, good: 0, ng: 0 };
@@ -3049,7 +3244,7 @@
       const docNo = `ST-${wh.replace(/\s+/g, '')}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
 
       const items = units.map(u => {
-        const d = ensureStockTakeDraft(u);
+        const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
         return {
           gudang: wh,
           kode: u.kode,
@@ -3151,286 +3346,6 @@
       }).join('');
     }
 
-    // =========================================================================
-    // SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION (ACI)
-    // =========================================================================
-    function renderInspectionPage() {
-      const reqUnits = appState.aciRequiredUnits || [];
-      const needList = appState.aciNeedRequestList || [];
-      const reqLogs = appState.aciRequests || [];
-      const rules = appState.aciTypeRules || {};
-
-      const activeCnt = reqUnits.filter(u => u.aciAlertStatus === 'ACTIVE').length;
-      const warnCnt = reqUnits.filter(u => u.aciAlertStatus === 'WARNING_7D').length;
-      const expCnt = reqUnits.filter(u => u.aciAlertStatus === 'EXPIRED').length;
-      const procCnt = reqLogs.filter(r => r.status === 'Permintaan di Proses').length;
-
-      document.getElementById('aciKpiTotal').innerText = reqUnits.length;
-      document.getElementById('aciKpiActive').innerText = activeCnt;
-      document.getElementById('aciKpiWarning').innerText = warnCnt;
-      document.getElementById('aciKpiExpired').innerText = expCnt;
-      document.getElementById('aciAlertCountBadge').innerText = `${needList.length} Unit Perlu Pengajuan`;
-      document.getElementById('aciProcessCountBadge').innerText = `${procCnt} Sedang Proses`;
-
-      // 1. Render Daftar Alert & Perlu Pengajuan ACI Update
-      const needBody = document.getElementById('aciNeedRequestBody');
-      if (!needList.length) {
-        needBody.innerHTML = '<tr><td colspan="7" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>Seluruh unit wajib ACI dalam kondisi aktif (> 7 hari sebelum expired).</td></tr>';
-      } else {
-        needBody.innerHTML = needList.map(u => {
-          let alertBadge = '';
-          if (u.aciAlertStatus === 'EXPIRED') {
-            alertBadge = u.expiredDate === '-'
-              ? `<span class="badge bg-danger">BELUM ADA ACI</span>`
-              : `<span class="badge bg-danger">EXPIRED (${Math.abs(u.daysRemaining)} hr lalu)</span>`;
-          } else {
-            alertBadge = `<span class="badge bg-warning text-dark">Sisa ${u.daysRemaining} Hari</span>`;
-          }
-
-          const actionBtn = u.isInProcess
-            ? `<span class="badge bg-info text-dark border border-info"><i class="bi bi-hourglass-split me-1"></i>Permintaan di Proses</span>`
-            : `<button class="btn btn-sm btn-primary fw-bold py-0 px-2" onclick='openAciRequestModal(${JSON.stringify(u)})'>
-                 <i class="bi bi-upload me-1"></i>Ajukan ACI Update
-               </button>`;
-
-          return `
-            <tr class="${u.aciAlertStatus === 'EXPIRED' ? 'row-lost' : ''}">
-              <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
-              <td class="fw-semibold">${escapeHtml(u.jenis)}</td>
-              <td>${escapeHtml(u.gudang)}</td>
-              <td>${escapeHtml(u.lastAciUpdate)}</td>
-              <td class="fw-bold text-danger">${escapeHtml(u.expiredDate)}</td>
-              <td class="text-center">${alertBadge}</td>
-              <td class="text-center">${actionBtn}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // 2. Render Monitoring Pengajuan ACI
-      const reqBody = document.getElementById('aciRequestLogBody');
-      if (!reqLogs.length) {
-        reqBody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">Belum ada riwayat pengajuan ACI Update.</td></tr>';
-      } else {
-        reqBody.innerHTML = reqLogs.map(r => {
-          const isProc = r.status === 'Permintaan di Proses';
-          const statusBadge = isProc
-            ? `<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Permintaan di Proses</span>`
-            : `<span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Done Update</span>`;
-
-          const pdfBtn = r.pdfUrl
-            ? `<a href="${escapeHtml(r.pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Lihat PDF</a>`
-            : `<span class="text-muted small">-</span>`;
-
-          const doneBtn = isProc
-            ? `<button class="btn btn-sm btn-success fw-bold py-0 px-2" onclick="confirmDoneAciUpdate('${escapeJsArg(r.id)}', '${escapeJsArg(r.kode)}', '${escapeJsArg(r.tanggalAciUpdate)}')">
-                 <i class="bi bi-check2-circle me-1"></i>Done Update
-               </button>`
-            : `<small class="text-muted">${escapeHtml(r.doneTimestamp)}</small>`;
-
-          return `
-            <tr>
-              <td class="fw-bold">${escapeHtml(r.id)}</td>
-              <td><small>${escapeHtml(r.timestamp)}</small></td>
-              <td class="fw-bold text-primary">${escapeHtml(r.kode)}</td>
-              <td>${escapeHtml(r.jenisMhe)}</td>
-              <td>${escapeHtml(r.oldExpiredDate)}</td>
-              <td class="fw-bold text-success">${escapeHtml(r.tanggalAciUpdate)}</td>
-              <td class="text-center">${pdfBtn}</td>
-              <td class="text-center">${statusBadge}</td>
-              <td class="text-center">${doneBtn}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // 3. Render Master Status ACI Unit
-      const whFilter = document.getElementById('aciFilterWh').value;
-      const stFilter = document.getElementById('aciFilterStatus').value;
-      const q = document.getElementById('aciSearchInput').value.trim().toLowerCase();
-
-      const filteredMaster = reqUnits.filter(u =>
-        (!whFilter || u.gudang === whFilter) &&
-        (!stFilter || u.aciAlertStatus === stFilter) &&
-        (!q || u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q))
-      ).sort((a, b) => a.kode.localeCompare(b.kode));
-
-      const masterBody = document.getElementById('aciMasterUnitsBody');
-      if (!filteredMaster.length) {
-        masterBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada unit kategori wajib ACI yang sesuai filter.</td></tr>';
-      } else {
-        masterBody.innerHTML = filteredMaster.map(u => {
-          let stBadge = `<span class="badge bg-success">Active (${u.daysRemaining} hr)</span>`;
-          if (u.aciAlertStatus === 'WARNING_7D') stBadge = `<span class="badge bg-warning text-dark">Warning (${u.daysRemaining} hr)</span>`;
-          else if (u.aciAlertStatus === 'EXPIRED') stBadge = `<span class="badge bg-danger">Expired</span>`;
-
-          const btnUpdate = u.isInProcess
-            ? `<span class="badge bg-info text-dark">Proses</span>`
-            : `<button class="btn btn-sm btn-outline-primary py-0 px-2" onclick='openAciRequestModal(${JSON.stringify(u)})'>Update</button>`;
-
-          return `
-            <tr>
-              <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
-              <td>${escapeHtml(u.jenis)}</td>
-              <td>${escapeHtml(u.gudang)}</td>
-              <td>${escapeHtml(u.lastAciUpdate)}</td>
-              <td class="fw-bold">${escapeHtml(u.expiredDate)}</td>
-              <td class="text-center">${stBadge}</td>
-              <td class="text-center">${btnUpdate}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // 4. Render Konfigurasi Jenis MHE Perlu ACI
-      const allTypes = Array.from(new Set([...(appState.mheTypes || []), ...Object.keys(rules)])).sort();
-      const cfgBody = document.getElementById('aciTypeConfigBody');
-      if (!allTypes.length) {
-        cfgBody.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-3">Belum ada jenis MHE terdaftar.</td></tr>';
-      } else {
-        cfgBody.innerHTML = allTypes.map(jenis => {
-          const isPerlu = rules[jenis] === true;
-          return `
-            <tr>
-              <td class="fw-semibold">${escapeHtml(jenis)}</td>
-              <td class="text-center">
-                <div class="btn-group btn-group-sm" role="group">
-                  <button type="button" class="btn ${isPerlu ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="toggleAciTypeRule('${escapeJsArg(jenis)}', true)">
-                    Perlu
-                  </button>
-                  <button type="button" class="btn ${!isPerlu ? 'btn-secondary fw-bold' : 'btn-outline-secondary'}" onclick="toggleAciTypeRule('${escapeJsArg(jenis)}', false)">
-                    Tidak
-                  </button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
-
-    async function toggleAciTypeRule(jenisMhe, perluAci) {
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'set_aci_type_rule',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            jenisMhe,
-            perluAci
-          })
-        });
-        appState.aciTypeRules[jenisMhe] = perluAci;
-        setTimeout(loadData, 1000);
-      } catch (err) {
-        alert('Gagal menyimpan aturan jenis MHE ACI.');
-      }
-    }
-
-    function openAciRequestModal(unit) {
-      document.getElementById('aciReqKode').value = unit.kode;
-      document.getElementById('aciReqJenis').value = unit.jenis;
-      document.getElementById('aciReqOldExp').value = unit.expiredDate || '-';
-      document.getElementById('aciReqUnitLabel').innerText = `${unit.kode} — ${unit.jenis} (${unit.gudang})`;
-      document.getElementById('aciReqOldExpLabel').innerText = unit.expiredDate || 'Belum ada';
-      document.getElementById('aciReqPdfFile').value = '';
-
-      const todayIso = new Date().toISOString().slice(0, 10);
-      document.getElementById('aciReqTanggal').value = todayIso;
-      previewAciNextExpiry();
-
-      aciRequestModalObj.show();
-    }
-
-    function previewAciNextExpiry() {
-      const val = document.getElementById('aciReqTanggal').value;
-      const previewEl = document.getElementById('aciNextExpPreview');
-      if (!val) {
-        previewEl.innerText = 'Masa berlaku baru setelah Done Update: +1 bulan dari tanggal ACI update.';
-        return;
-      }
-      const parts = val.split('-').map(Number);
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      d.setMonth(d.getMonth() + 1);
-      if (d.getDate() !== parts[2]) d.setDate(0);
-      const nextStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      previewEl.innerText = `Estimasi Expired Date baru setelah Done Update: ${nextStr} (+1 Bulan)`;
-    }
-
-    async function submitAciRequestForm(e) {
-      e.preventDefault();
-      const fileInput = document.getElementById('aciReqPdfFile');
-      const file = fileInput.files[0];
-
-      if (!file) {
-        alert('Silakan pilih file PDF hasil inspeksi ACI.');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        alert('Ukuran file maksimal 5 MB.');
-        return;
-      }
-
-      const btn = document.getElementById('btnSubmitAciReq');
-      btn.disabled = true;
-      btn.innerText = 'Mengunggah PDF & Mengajukan...';
-
-      try {
-        const pdfBase64 = await readFileAsBase64(file);
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'submit_aci_request',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            kode: document.getElementById('aciReqKode').value,
-            jenisMhe: document.getElementById('aciReqJenis').value,
-            oldExpiredDate: document.getElementById('aciReqOldExp').value,
-            tanggalAciUpdate: document.getElementById('aciReqTanggal').value,
-            pdfBase64,
-            pdfFileName: file.name,
-            pdfMimeType: file.type
-          })
-        });
-
-        aciRequestModalObj.hide();
-        alert('Pengajuan ACI Update & PDF berhasil dikirim! Status saat ini: "Permintaan di Proses".');
-        setTimeout(loadData, 1600);
-      } catch (err) {
-        alert('Gagal mengirim pengajuan ACI Update.');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Kirim Pengajuan ACI';
-      }
-    }
-
-    async function confirmDoneAciUpdate(reqId, kodeUnit, tglAciUpdate) {
-      if (!confirm(`Konfirmasi "Done Update" untuk unit ${kodeUnit}?\n\nTanggal ACI Update: ${tglAciUpdate}\nMasa berlaku Expired Date akan otomatis diperpanjang +1 bulan.`)) return;
-
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'done_aci_update',
-            authUser: currentUser.username,
-            authPass: currentUser.pass,
-            reqId
-          })
-        });
-        alert(`Status unit ${kodeUnit} berhasil diubah menjadi "Done Update" dan Expired Date diperpanjang +1 bulan!`);
-        setTimeout(loadData, 1400);
-      } catch (err) {
-        alert('Gagal memproses Done Update ACI.');
-      }
-    }
-
     function openStockTakePrintModal(mode = 'MANUAL') {
       const units = getFilteredStockTakeUnits();
       const wh = document.getElementById('stFilterWh').value || '-';
@@ -3465,7 +3380,11 @@
         tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3">Tidak ada unit pada filter ini.</td></tr>';
       } else {
         tbody.innerHTML = units.map((u, idx) => {
-          const d = ensureStockTakeDraft(u);
+          const d = stockTakeDraft[u.kode] || {
+            statusFisik: 'Available',
+            kondisi: u.condition === 'Not Good' ? 'Not Good' : 'Good',
+            catatan: ''
+          };
 
           if (!isResult) {
             return `
@@ -3556,6 +3475,459 @@
       printModalObj.show();
     }
 
+    // =========================================================
+    // SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION + ACI MONITORING
+    // =========================================================
+    function initToolInspectionForm() {
+      const whSelect = document.getElementById('inspGudang');
+      const histWh = document.getElementById('inspHistFilterWh');
+      if (whSelect && appState.warehouses.length) {
+        const prev = whSelect.value;
+        whSelect.innerHTML = appState.warehouses.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+        if (prev && appState.warehouses.includes(prev)) whSelect.value = prev;
+      }
+      if (histWh && appState.warehouses.length) {
+        const prevH = histWh.value;
+        histWh.innerHTML = `<option value="">Semua Gudang</option>` + appState.warehouses.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+        if (prevH) histWh.value = prevH;
+      }
+
+      const picInput = document.getElementById('inspPic');
+      if (picInput && !picInput.value && currentUser) {
+        picInput.value = currentUser.nama || '';
+      }
+
+      TOOL_CHECKLIST_ITEMS.forEach((_, idx) => {
+        if (!toolChecklistDraft[idx]) {
+          toolChecklistDraft[idx] = { status: 'PASS', note: '' };
+        }
+      });
+      renderToolChecklistTable();
+    }
+
+    function renderToolChecklistTable() {
+      const tbody = document.getElementById('inspChecklistBody');
+      if (!tbody) return;
+      tbody.innerHTML = TOOL_CHECKLIST_ITEMS.map((label, idx) => {
+        const item = toolChecklistDraft[idx] || { status: 'PASS', note: '' };
+        const isPass = item.status === 'PASS';
+        return `
+          <tr>
+            <td class="text-center fw-semibold">${idx + 1}</td>
+            <td>${escapeHtml(label)}</td>
+            <td class="text-center text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn ${isPass ? 'btn-success fw-bold' : 'btn-outline-success'}" onclick="setChecklistItem(${idx}, 'PASS')">
+                  <i class="bi bi-check-lg"></i> PASS
+                </button>
+                <button type="button" class="btn ${!isPass ? 'btn-danger fw-bold' : 'btn-outline-danger'}" onclick="setChecklistItem(${idx}, 'FAIL')">
+                  <i class="bi bi-x-lg"></i> FAIL
+                </button>
+              </div>
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm" value="${escapeHtml(item.note)}" placeholder="Catatan (opsional)..." oninput="setChecklistNote(${idx}, this.value)">
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setChecklistItem(idx, st) {
+      toolChecklistDraft[idx] = { ...(toolChecklistDraft[idx] || { note: '' }), status: st };
+      renderToolChecklistTable();
+    }
+
+    function setChecklistNote(idx, val) {
+      toolChecklistDraft[idx] = { ...(toolChecklistDraft[idx] || { status: 'PASS' }), note: val };
+    }
+
+    function setAllChecklistPass() {
+      TOOL_CHECKLIST_ITEMS.forEach((_, idx) => {
+        toolChecklistDraft[idx] = { ...(toolChecklistDraft[idx] || { note: '' }), status: 'PASS' };
+      });
+      renderToolChecklistTable();
+    }
+
+    async function submitToolInspection(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSimpanInspeksi');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      const passCount = Object.values(toolChecklistDraft).filter(x => x.status === 'PASS').length;
+      const summaryText = `${passCount}/${TOOL_CHECKLIST_ITEMS.length} PASS`;
+      const record = {
+        timestamp: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+        gudang: document.getElementById('inspGudang').value,
+        equipment: document.getElementById('inspEquipment').value.trim(),
+        kodeUnit: document.getElementById('inspKodeUnit').value.trim().toUpperCase(),
+        checklistRingkasan: summaryText,
+        kesimpulan: document.getElementById('inspKesimpulan').value,
+        catatan: document.getElementById('inspCatatan').value.trim(),
+        pic: document.getElementById('inspPic').value.trim()
+      };
+
+      localInspectionLogs.unshift(record);
+      renderInspectionHistoryTable();
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'tools_inspection',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            ...record
+          })
+        });
+        alert(`Inspeksi unit ${record.kodeUnit} (${record.kesimpulan}) berhasil disimpan.`);
+        document.getElementById('inspKodeUnit').value = '';
+        document.getElementById('inspCatatan').value = '';
+        setAllChecklistPass();
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Catatan tersimpan di sesi lokal, namun gagal mengirim ke server.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Simpan Inspeksi';
+      }
+    }
+
+    function renderInspectionHistoryTable() {
+      const tbody = document.getElementById('inspHistoryBody');
+      if (!tbody) return;
+      const wh = document.getElementById('inspHistFilterWh')?.value || '';
+      const kes = document.getElementById('inspHistFilterKesimpulan')?.value || '';
+      const q = (document.getElementById('inspHistSearch')?.value || '').trim().toLowerCase();
+
+      const serverLogs = Array.isArray(appState.inspectionLogs) ? appState.inspectionLogs : [];
+      const seenKeys = new Set(serverLogs.map(s => `${s.kodeUnit}|${s.equipment}|${s.kesimpulan}|${s.pic}`));
+      const uniqueLocal = localInspectionLogs.filter(l => !seenKeys.has(`${l.kodeUnit}|${l.equipment}|${l.kesimpulan}|${l.pic}`));
+
+      const merged = [...uniqueLocal, ...serverLogs].filter(r =>
+        (!wh || r.gudang === wh) &&
+        (!kes || r.kesimpulan === kes) &&
+        (!q || [r.kodeUnit, r.equipment, r.pic, r.catatan].some(v => String(v || '').toLowerCase().includes(q)))
+      );
+
+      if (!merged.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Belum ada riwayat inspeksi alat / equipment.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = merged.map(r => {
+        let badgeCls = 'bg-success';
+        if (String(r.kesimpulan).includes('Perbaikan')) badgeCls = 'bg-warning text-dark';
+        if (String(r.kesimpulan).includes('Tidak Layak')) badgeCls = 'bg-danger';
+
+        return `
+          <tr>
+            <td><small>${escapeHtml(r.timestamp)}</small></td>
+            <td class="fw-bold">${escapeHtml(r.gudang)}</td>
+            <td>${escapeHtml(r.equipment)}</td>
+            <td class="fw-bold text-primary">${escapeHtml(r.kodeUnit)}</td>
+            <td><span class="badge bg-light text-dark border">${escapeHtml(r.checklistRingkasan)}</span></td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(r.kesimpulan)}</span></td>
+            <td><div class="small">${escapeHtml(r.catatan || '-')}</div><small class="text-muted">PIC: ${escapeHtml(r.pic)}</small></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderInspectionPage() {
+      initToolInspectionForm();
+      renderInspectionHistoryTable();
+
+      const mheTypes = appState.mheTypes || [];
+      const rules = appState.aciTypeRules || {};
+      const allRequiredUnits = appState.aciRequiredUnits || [];
+      const needReqList = appState.aciNeedRequestList || [];
+      const submittedList = appState.aciRequests || [];
+
+      aciUnitMap = {};
+      [...allRequiredUnits, ...needReqList].forEach(u => {
+        if (u && u.kode) aciUnitMap[u.kode] = u;
+      });
+
+      const alertBanner = document.getElementById('aciAlertBanner');
+      if (needReqList.length > 0) {
+        alertBanner.classList.remove('d-none');
+        document.getElementById('aciAlertCountBadge').innerText = `${needReqList.length} Unit`;
+        const warn7dCnt = needReqList.filter(u => u.aciAlertStatus === 'WARNING_7D').length;
+        const expCnt = needReqList.filter(u => u.aciAlertStatus === 'EXPIRED').length;
+        document.getElementById('aciAlertBannerText').innerHTML =
+          `Terdapat <strong>${needReqList.length} unit</strong> yang perlu perhatian ACI (<strong>${expCnt} unit Expired</strong> dan <strong>${warn7dCnt} unit memasuki Alert 1 Minggu Sebelum Expired / ≤ 7 hari</strong>).`;
+      } else {
+        alertBanner.classList.add('d-none');
+      }
+
+      document.getElementById('aciTypeRuleContainer').innerHTML = mheTypes.map(jenis => {
+        const isPerlu = rules[jenis] === true;
+        return `
+          <label class="d-flex align-items-center gap-2 px-3 py-2 rounded border ${isPerlu ? 'bg-primary-subtle border-primary' : 'bg-light border-secondary-subtle'}" style="cursor:pointer; font-size:0.86rem;">
+            <input type="checkbox" class="form-check-input mt-0" ${isPerlu ? 'checked' : ''} onchange="toggleAciTypeRuleByName('${encodeURIComponent(jenis)}', this.checked)">
+            <span class="fw-semibold">${escapeHtml(jenis)}</span>
+            <span class="badge ${isPerlu ? 'bg-primary' : 'bg-secondary'}">${isPerlu ? 'Perlu ACI' : 'Tidak Perlu ACI'}</span>
+          </label>
+        `;
+      }).join('') || '<span class="text-muted small">Belum ada Jenis MHE terdaftar.</span>';
+
+      const noticeFilter = document.getElementById('aciFilterNotice').value;
+      const qUnit = document.getElementById('aciSearchUnit').value.trim().toLowerCase();
+
+      const filteredReqUnits = allRequiredUnits.filter(u =>
+        (!noticeFilter || u.aciAlertStatus === noticeFilter) &&
+        (!qUnit || u.kode.toLowerCase().includes(qUnit) || u.jenis.toLowerCase().includes(qUnit) || u.gudang.toLowerCase().includes(qUnit))
+      ).sort((a, b) => a.kode.localeCompare(b.kode));
+
+      const reqTbody = document.getElementById('aciRequiredTableBody');
+      if (!filteredReqUnits.length) {
+        reqTbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Tidak ada unit MHE dengan status "Perlu ACI" yang sesuai filter.</td></tr>';
+      } else {
+        reqTbody.innerHTML = filteredReqUnits.map((u, idx) => {
+          let rowClass = '';
+          let statusBadge = `<span class="badge bg-success">Aktif (Sisa ${u.daysRemaining} hari)</span>`;
+
+          if (u.aciAlertStatus === 'WARNING_7D') {
+            rowClass = 'row-warn-7d';
+            statusBadge = `<span class="badge badge-warn-7d fw-bold"><i class="bi bi-exclamation-circle-fill me-1"></i>Alert 1 Minggu Sebelum Expired (H-${u.daysRemaining})</span>`;
+          } else if (u.aciAlertStatus === 'EXPIRED') {
+            rowClass = 'row-lost';
+            statusBadge = `<span class="badge badge-lost fw-bold"><i class="bi bi-x-octagon-fill me-1"></i>Expired / Perlu Update</span>`;
+          }
+
+          return `
+            <tr class="${rowClass}">
+              <td>${idx + 1}</td>
+              <td class="fw-semibold">${escapeHtml(u.jenis)}</td>
+              <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+              <td>${escapeHtml(u.gudang)}</td>
+              <td><small class="text-muted">${escapeHtml(u.lastAciUpdate || '-')}</small></td>
+              <td class="fw-bold ${u.aciAlertStatus === 'EXPIRED' ? 'text-danger' : ''}">${escapeHtml(u.expiredDate || '-')}</td>
+              <td>${statusBadge}</td>
+              <td class="text-center">
+                <button class="btn btn-sm btn-primary fw-bold" onclick="openAciModalByCode('${encodeURIComponent(u.kode)}')">
+                  <i class="bi bi-calendar-check me-1"></i>Update ACI
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('aciNeedReqBadge').innerText = `${needReqList.length} Unit Perlu Pengajuan`;
+      const needTbody = document.getElementById('aciNeedRequestBody');
+      if (!needReqList.length) {
+        needTbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-success"><i class="bi bi-check-circle me-1"></i>Tidak ada unit yang expired atau memasuki alert 1 minggu sebelum expired.</td></tr>';
+      } else {
+        needTbody.innerHTML = needReqList.map(u => {
+          const isWarn = u.aciAlertStatus === 'WARNING_7D';
+          const ket = isWarn
+            ? `Alert 1 minggu sebelum expired (sisa ${u.daysRemaining} hari lagi)`
+            : 'Tanggal ACI sudah expired / belum terdata';
+
+          const actionBtn = u.isInProcess
+            ? `<span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-hourglass-split me-1"></i>Sedang Diajukan</span>`
+            : `<button class="btn btn-sm btn-danger fw-bold" onclick="openAciModalByCode('${encodeURIComponent(u.kode)}')">
+                 <i class="bi bi-file-earmark-arrow-up me-1"></i>Permintaan ACI Update
+               </button>`;
+
+          return `
+            <tr class="${isWarn ? 'row-warn-7d' : 'row-lost'}">
+              <td class="fw-semibold">${escapeHtml(u.jenis)}</td>
+              <td class="fw-bold text-primary">${escapeHtml(u.kode)}</td>
+              <td class="fw-bold text-danger">${escapeHtml(u.expiredDate || '-')}</td>
+              <td>${escapeHtml(ket)}</td>
+              <td class="text-center">${actionBtn}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('aciSubmittedCountBadge').innerText = `${submittedList.length} Pengajuan`;
+      const subTbody = document.getElementById('aciSubmittedListBody');
+      if (!submittedList.length) {
+        subTbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Belum ada pengajuan ACI Update yang dikirim.</td></tr>';
+      } else {
+        subTbody.innerHTML = submittedList.map(req => {
+          const pdfLink = req.pdfUrl
+            ? `<a href="${req.pdfUrl}" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Lihat PDF</a>`
+            : `<span class="text-muted small">-</span>`;
+
+          let statusActionHtml = '';
+          if (req.status === 'Permintaan di Proses') {
+            statusActionHtml = `
+              <button type="button" class="btn btn-sm btn-warning text-dark fw-bold me-1" disabled>
+                <i class="bi bi-hourglass-split me-1"></i>Permintaan di Proses
+              </button>
+              <button type="button" class="btn btn-sm btn-success fw-bold" onclick="confirmDoneAciUpdate('${req.id}', '${req.kode}', '${req.tanggalAciUpdate}')">
+                <i class="bi bi-check2-circle me-1"></i>Done Update
+              </button>
+            `;
+          } else {
+            statusActionHtml = `
+              <span class="badge bg-success px-2 py-1"><i class="bi bi-check-all me-1"></i>Done Update</span>
+              <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(req.doneTimestamp || '')}</div>
+            `;
+          }
+
+          return `
+            <tr>
+              <td class="fw-bold">${escapeHtml(req.id)}</td>
+              <td class="fw-semibold">${escapeHtml(req.jenisMhe)}</td>
+              <td class="fw-bold text-primary">${escapeHtml(req.kode)}</td>
+              <td class="fw-bold">${escapeHtml(req.tanggalAciUpdate)}</td>
+              <td class="text-center">${pdfLink}</td>
+              <td class="text-center text-nowrap">${statusActionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    async function toggleAciTypeRuleByName(encodedJenis, perluAci) {
+      const jenisMhe = decodeURIComponent(encodedJenis);
+      appState.aciTypeRules[jenisMhe] = perluAci;
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'set_aci_type_rule',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            jenisMhe: jenisMhe,
+            perluAci: perluAci
+          })
+        });
+        setTimeout(loadData, 1100);
+      } catch (err) {
+        alert('Gagal menyimpan pengaturan jenis MHE ACI.');
+      }
+    }
+
+    function openAciModalByCode(encodedKode) {
+      const kode = decodeURIComponent(encodedKode);
+      const u = aciUnitMap[kode] || { kode, jenis: 'MHE Unit', expiredDate: '-' };
+      openAciModal(u.kode, u.jenis, u.expiredDate);
+    }
+
+    function openAciModal(kode, jenis, oldExp) {
+      document.getElementById('aciModalKode').value = kode;
+      document.getElementById('aciModalJenis').value = jenis;
+      document.getElementById('aciModalOldExp').value = oldExp;
+      document.getElementById('aciModalUnitDesc').innerText = `${jenis} — ${kode}`;
+      document.getElementById('aciModalOldExpDesc').innerText = oldExp;
+      document.getElementById('aciModalPdfFile').value = '';
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      document.getElementById('aciModalUpdateDate').value = todayStr;
+      previewAciNextExpiry();
+      aciModalObj.show();
+    }
+
+    function computePlusOneMonthClient(ymdStr) {
+      const parts = String(ymdStr || '').split('-');
+      if (parts.length !== 3) return '-';
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
+      const dt = new Date(y, m, d);
+      dt.setMonth(dt.getMonth() + 1);
+      if (dt.getDate() !== d) dt.setDate(0);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function previewAciNextExpiry() {
+      const val = document.getElementById('aciModalUpdateDate').value;
+      const nextExp = computePlusOneMonthClient(val);
+      document.getElementById('aciModalNextExpPreview').innerText =
+        `Masa berlaku 1 bulan dari tanggal update -> Expired Date baru: ${nextExp}`;
+    }
+
+    async function submitAciRequestForm(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('aciModalPdfFile');
+      const file = fileInput.files[0];
+      const tglUpdate = document.getElementById('aciModalUpdateDate').value;
+
+      if (!tglUpdate) {
+        alert('Pilih tanggal ACI yang di-update terlebih dahulu.');
+        return;
+      }
+      if (!file) {
+        alert('Silakan upload Document PDF terlebih dahulu.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Ukuran file PDF maksimal 5 MB.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitAciReq');
+      btn.disabled = true;
+      btn.innerText = 'Mengunggah PDF & Mengajukan...';
+
+      try {
+        const pdfBase64 = await readFileAsBase64(file);
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'submit_aci_request',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            kode: document.getElementById('aciModalKode').value,
+            jenisMhe: document.getElementById('aciModalJenis').value,
+            oldExpiredDate: document.getElementById('aciModalOldExp').value,
+            tanggalAciUpdate: tglUpdate,
+            pdfBase64: pdfBase64,
+            pdfFileName: file.name,
+            pdfMimeType: file.type || 'application/pdf'
+          })
+        });
+
+        aciModalObj.hide();
+        alert('Pengajuan ACI & Document PDF berhasil dikirim! Status masuk ke "Permintaan di Proses".');
+        setTimeout(loadData, 1600);
+      } catch (err) {
+        alert('Gagal mengirim pengajuan ACI.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Kirim Pengajuan ACI';
+      }
+    }
+
+    async function confirmDoneAciUpdate(reqId, kode, tglUpdate) {
+      const nextExp = computePlusOneMonthClient(tglUpdate);
+      if (!confirm(`Konfirmasi "Done Update" untuk unit ${kode}?\n\nTanggal ACI Update: ${tglUpdate}\nExpired Date otomatis diperbarui (+1 bulan) menjadi: ${nextExp}`)) {
+        return;
+      }
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'done_aci_update',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            reqId: reqId
+          })
+        });
+        alert(`Status diperbarui menjadi "Done Update". Expired Date unit ${kode} otomatis berubah menjadi ${nextExp}.`);
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Gagal memproses Done Update.');
+      }
+    }
+
     function exportToExcel() {
       const rows = appState.transactions.map(t => ({
         'Nomor SJMHE': t.noSjmhe, 'Timestamp': t.timestamp, 'Status': t.status,
@@ -3571,10 +3943,7 @@
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.stockTakeLogs), 'Log_Stock_Take');
       }
       if (appState.aciRequiredUnits && appState.aciRequiredUnits.length) {
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.aciRequiredUnits), 'Status_ACI_Unit');
-      }
-      if (appState.aciRequests && appState.aciRequests.length) {
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.aciRequests), 'Log_Pengajuan_ACI');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.aciRequiredUnits), 'Monitoring_ACI');
       }
       XLSX.writeFile(wb, `MHE_Executive_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
