@@ -40,6 +40,7 @@
     .avail-badge:hover { border-color: #2563eb; background: #eff6ff; }
     .unit-lookup-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 290px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.15); }
     .row-unavailable { background-color: #fff1f2 !important; }
+    .last-acc-box { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #93c5fd; border-radius: 12px; padding: 12px 18px; min-width: 240px; }
 
     @media print {
       body { background: #fff !important; margin: 0; padding: 0; }
@@ -842,20 +843,41 @@
           </div>
         </div>
 
+        <!-- RIWAYAT PERIODE STOCK TAKE (NO DOKUMEN OTOMATIS, AKURASI TERAKHIR, MONITOR ACI, PRINT, EXCEL & HAPUS ADMIN) -->
         <div class="card-box">
-          <span class="section-title d-block mb-3"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Hasil Stock Take Terakhir</span>
-          <div class="table-responsive" style="max-height: 280px;">
-            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.85rem;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 border-bottom gap-3">
+            <div>
+              <span class="section-title d-block"><i class="bi bi-clock-history me-2 text-secondary"></i>Riwayat Periode Stock Take & Monitoring Pengajuan ACI</span>
+              <small class="text-muted">Daftar periode stock take dengan nomor dokumen otomatis, pemantauan status ACI, serta unduh Print / Excel.</small>
+            </div>
+
+            <!-- Kotak Informasi Akurasi Stock Take Terakhir -->
+            <div class="last-acc-box d-flex align-items-center justify-content-between gap-3">
+              <div>
+                <div class="fw-bold text-primary text-uppercase" style="font-size:0.7rem; letter-spacing:0.5px;">
+                  <i class="bi bi-bullseye me-1"></i>Akurasi Stock Take Terakhir
+                </div>
+                <div class="fw-semibold text-dark small mt-0.5" id="lastStockTakeDocLabel">No. Dokumen: -</div>
+                <div class="text-muted" style="font-size:0.74rem;" id="lastStockTakeMetaLabel">Periode: -</div>
+              </div>
+              <div class="text-end">
+                <span class="fs-3 fw-bolder text-primary" id="lastStockTakeAccuracyValue">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:0.86rem;">
               <thead class="table-light">
                 <tr>
-                  <th>Waktu</th>
-                  <th>Gudang</th>
-                  <th>ID Code Unit</th>
-                  <th>Jenis MHE</th>
-                  <th class="text-center">Status Fisik</th>
-                  <th class="text-center">Kondisi</th>
-                  <th>Catatan</th>
+                  <th>No. Dokumen</th>
+                  <th>Periode & Gudang</th>
+                  <th class="text-center">Sistem / Fisik</th>
+                  <th class="text-center">Selisih</th>
+                  <th class="text-center">Akurasi</th>
+                  <th style="min-width: 220px;">Monitor Dokumen Pengajuan ACI</th>
                   <th>PIC</th>
+                  <th class="text-center" style="min-width: 215px;">Aksi & Unduh</th>
                 </tr>
               </thead>
               <tbody id="stockTakeHistoryBody"></tbody>
@@ -997,7 +1019,56 @@
     </div>
   </div>
 
-  <!-- MODAL UPDATE / EDIT ACI + MULTI-UNIT + UPLOAD / GANTI PDF -->
+  <!-- MODAL MONITOR DOKUMEN PENGAJUAN ACI (STOCK TAKE) -->
+  <div class="modal fade no-print" id="stAciMonitorModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title"><i class="bi bi-shield-exclamation text-warning me-2"></i>Monitor Dokumen Pengajuan ACI</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form onsubmit="submitStockTakeAciMonitor(event)">
+          <div class="modal-body">
+            <input type="hidden" id="stAciDocNo">
+            <div class="p-3 rounded bg-light border mb-3">
+              <div class="small text-muted">Nomor Dokumen Stock Take:</div>
+              <div class="fw-bold fs-6 text-primary" id="stAciDocLabel">-</div>
+              <div class="small text-muted mt-1" id="stAciInfoDetail">-</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold small">Status Pengajuan ACI</label>
+              <select class="form-select fw-bold" id="stAciStatusSelect" required>
+                <option value="Belum Diajukan">Belum Diajukan</option>
+                <option value="Menunggu Approval">Menunggu Approval</option>
+                <option value="Approved ACI">Approved ACI</option>
+                <option value="Tidak Perlu ACI">Tidak Perlu ACI</option>
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold small">Nomor Dokumen / Referensi ACI</label>
+              <input type="text" class="form-control" id="stAciRefInput" placeholder="Contoh: ACI/SCG/XII/2026/005">
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label fw-bold small">Upload Lampiran Dokumen Pengajuan ACI (PDF, Opsional, Maks. 5 MB)</label>
+              <input type="file" class="form-control form-control-sm" id="stAciPdfInput" accept="application/pdf,.pdf">
+              <div class="form-text small" id="stAciExistingPdfInfo"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary fw-bold" id="btnSaveStAci">
+              <i class="bi bi-check-circle me-1"></i>Simpan Status ACI
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL UPDATE / EDIT ACI + MULTI-UNIT + UPLOAD / GANTI PDF (SUB HALAMAN 7) -->
   <div class="modal fade no-print" id="aciModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
@@ -1432,6 +1503,7 @@
     let appState = {
       warehouses: [], mheTypes: [], masterData: [], unitInventory: [], lostUnits: [],
       transactions: [], conditionLogs: [], adjustments: [], stockTakeLogs: [],
+      stockTakePeriods: [], latestStockTakeSummary: null,
       aciTypeRules: {}, aciRequiredUnits: [], aciNeedRequestList: [], aciRequests: []
     };
     let currentUser = null;
@@ -1441,7 +1513,7 @@
     let selectedAciReqSet = new Set();
     let selectedAciAlertSet = new Set();
     let aciModalUnits = [];
-    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, aciModalObj, whChartInstance, catChartInstance;
+    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, aciModalObj, stAciMonitorModalObj, whChartInstance, catChartInstance;
 
     document.addEventListener('DOMContentLoaded', () => {
       txModalObj = new bootstrap.Modal(document.getElementById('txModal'));
@@ -1450,6 +1522,7 @@
       adjEditModalObj = new bootstrap.Modal(document.getElementById('adjEditModal'));
       condModalObj = new bootstrap.Modal(document.getElementById('condModal'));
       aciModalObj = new bootstrap.Modal(document.getElementById('aciModal'));
+      stAciMonitorModalObj = new bootstrap.Modal(document.getElementById('stAciMonitorModal'));
 
       setInterval(() => {
         const el = document.getElementById('liveClock');
@@ -1569,6 +1642,10 @@
           document.getElementById('btnExport').classList.add('d-none');
           document.getElementById('adjRestrictedAlert').classList.remove('d-none');
           document.getElementById('adjAdminContent').classList.add('d-none');
+        } else {
+          document.getElementById('btnExport').classList.remove('d-none');
+          document.getElementById('adjRestrictedAlert').classList.add('d-none');
+          document.getElementById('adjAdminContent').classList.remove('d-none');
         }
 
         populateDropdowns();
@@ -3179,6 +3256,7 @@
       }
 
       const wh = document.getElementById('stFilterWh').value;
+      const typeFilter = document.getElementById('stFilterType').value;
       if (!confirm(`Simpan hasil Stock Take untuk ${units.length} unit di gudang ${wh}?`)) return;
 
       const btn = document.getElementById('btnSubmitStockTake');
@@ -3186,7 +3264,7 @@
       btn.innerText = 'Menyimpan Stock Take...';
 
       const now = new Date();
-      const docNo = `ST-${wh.replace(/\s+/g, '')}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const periodeStr = `${now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}${typeFilter ? ' • ' + typeFilter : ''}`;
 
       const items = units.map(u => {
         const d = stockTakeDraft[u.kode] || { statusFisik: 'Available', kondisi: 'Good', catatan: '' };
@@ -3209,12 +3287,13 @@
             action: 'stock_take',
             authUser: currentUser.username,
             authPass: currentUser.pass,
-            docNo: docNo,
+            gudang: wh,
+            periode: periodeStr,
             items: items
           })
         });
-        alert(`Hasil Stock Take (${items.length} unit) berhasil disimpan secara real-time!`);
-        setTimeout(loadData, 1400);
+        alert(`Hasil Stock Take (${items.length} unit) berhasil disimpan dengan nomor dokumen otomatis!`);
+        setTimeout(loadData, 1500);
       } catch (err) {
         alert('Gagal menyimpan hasil Stock Take.');
       } finally {
@@ -3261,34 +3340,322 @@
     }
 
     function renderStockTakeHistory() {
-      const logs = appState.stockTakeLogs || [];
+      const periods = appState.stockTakePeriods || [];
+      const latestSummary = appState.latestStockTakeSummary || (periods.length > 0 ? periods[0] : null);
+      const isAdmin = currentUser && currentUser.role === 'ADMIN';
+
+      // Update Kotak Informasi Akurasi Stock Take Terakhir
+      if (latestSummary) {
+        document.getElementById('lastStockTakeAccuracyValue').innerText = latestSummary.akurasi || '0%';
+        document.getElementById('lastStockTakeDocLabel').innerText = `No. Dokumen: ${latestSummary.noDokumen || '-'}`;
+        document.getElementById('lastStockTakeMetaLabel').innerText = `${latestSummary.gudang || '-'} • ${latestSummary.periode || '-'}`;
+      } else {
+        document.getElementById('lastStockTakeAccuracyValue').innerText = '-';
+        document.getElementById('lastStockTakeDocLabel').innerText = 'No. Dokumen: -';
+        document.getElementById('lastStockTakeMetaLabel').innerText = 'Belum ada data stock take';
+      }
+
       const tbody = document.getElementById('stockTakeHistoryBody');
-      if (!logs.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3 text-muted">Belum ada riwayat Stock Take.</td></tr>';
+      if (!periods.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Belum ada periode riwayat Stock Take tersimpan.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = logs.slice(0, 100).map(l => {
-        const fisikBadge = l.statusFisik === 'Available'
-          ? `<span class="badge bg-success"><i class="bi bi-check-lg"></i> Available</span>`
-          : `<span class="badge bg-danger"><i class="bi bi-x-lg"></i> Unavailable</span>`;
-        const condBadge = l.statusFisik !== 'Available'
-          ? `<span class="text-muted">-</span>`
-          : (l.kondisi === 'Good' ? `<span class="badge bg-primary">Good</span>` : `<span class="badge badge-ng">Not Good</span>`);
+      tbody.innerHTML = periods.map((p, idx) => {
+        let aciBadge = '';
+        if (p.statusACI === 'Approved ACI') {
+          aciBadge = `<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Approved ACI</span>`;
+        } else if (p.statusACI === 'Menunggu Approval') {
+          aciBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Menunggu Approval</span>`;
+        } else if (p.statusACI === 'Belum Diajukan') {
+          aciBadge = `<span class="badge bg-danger"><i class="bi bi-exclamation-circle me-1"></i>Belum Diajukan</span>`;
+        } else {
+          aciBadge = `<span class="badge bg-secondary">— Tidak Perlu ACI</span>`;
+        }
+
+        const pdfBtn = p.aciPdfUrl
+          ? `<a href="${p.aciPdfUrl}" target="_blank" class="btn btn-xs btn-outline-danger py-0 px-1.5 ms-1" style="font-size:0.72rem;" title="Buka Lampiran PDF ACI"><i class="bi bi-file-earmark-pdf-fill"></i> PDF</a>`
+          : '';
+
+        const monitorBtn = !p.isLegacy
+          ? `<button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 mt-1" style="font-size:0.73rem;" onclick="openStockTakeAciModal(${idx})"><i class="bi bi-pencil-square me-1"></i>Monitor ACI</button>`
+          : '';
+
+        const deleteBtn = (isAdmin && !p.isLegacy)
+          ? `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteStockTakePeriod('${p.noDokumen}')" title="Hapus Periode Stock Take (Admin)"><i class="bi bi-trash"></i> Hapus</button>`
+          : '';
 
         return `
           <tr>
-            <td>${l.timestamp}</td>
-            <td class="fw-bold">${l.gudang}</td>
-            <td class="fw-bold text-primary">${l.kode}</td>
-            <td>${l.jenisMhe}</td>
-            <td class="text-center">${fisikBadge}</td>
-            <td class="text-center">${condBadge}</td>
-            <td><small>${l.catatan || '-'}</small></td>
-            <td>${l.pic}</td>
+            <td class="fw-bold text-primary text-nowrap">${p.noDokumen}</td>
+            <td>
+              <div class="fw-bold">${p.gudang}</div>
+              <small class="text-muted">${p.periode || p.timestamp}</small>
+            </td>
+            <td class="text-center text-nowrap">${p.totalSistem} / <strong class="text-success">${p.totalFisik}</strong></td>
+            <td class="text-center fw-bold ${p.selisih > 0 ? 'text-danger' : 'text-muted'}">${p.selisih}</td>
+            <td class="text-center fw-bold text-primary">${p.akurasi}</td>
+            <td>
+              <div class="d-flex align-items-center flex-wrap gap-1">
+                ${aciBadge}
+                ${pdfBtn}
+              </div>
+              <div class="d-flex align-items-center justify-content-between mt-1">
+                <small class="text-muted text-truncate" style="max-width:140px;" title="No. Ref ACI: ${p.noDocACI || '-'}">Ref: <strong>${p.noDocACI || '-'}</strong></small>
+                ${monitorBtn}
+              </div>
+            </td>
+            <td><small>${p.pic || '-'}</small></td>
+            <td class="text-center text-nowrap">
+              <div class="d-inline-flex gap-1 flex-wrap justify-content-center">
+                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="printStockTakePeriod(${idx})" title="Print Berita Acara"><i class="bi bi-printer"></i> Print</button>
+                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" onclick="downloadStockTakePeriodExcel(${idx})" title="Download Excel"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+                ${deleteBtn}
+              </div>
+            </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function openStockTakeAciModal(periodIndex) {
+      const p = (appState.stockTakePeriods || [])[periodIndex];
+      if (!p) return;
+
+      document.getElementById('stAciDocNo').value = p.noDokumen;
+      document.getElementById('stAciDocLabel').innerText = p.noDokumen;
+      document.getElementById('stAciInfoDetail').innerText = `${p.gudang} • ${p.periode} • Selisih: ${p.selisih} unit • Akurasi: ${p.akurasi}`;
+      document.getElementById('stAciStatusSelect').value = p.statusACI || 'Belum Diajukan';
+      document.getElementById('stAciRefInput').value = (p.noDocACI && p.noDocACI !== '-') ? p.noDocACI : '';
+      document.getElementById('stAciPdfInput').value = '';
+      document.getElementById('stAciExistingPdfInfo').innerHTML = p.aciPdfUrl
+        ? `Lampiran saat ini: <a href="${p.aciPdfUrl}" target="_blank">Lihat PDF ACI</a> (pilih file baru jika ingin mengganti).`
+        : 'Belum ada lampiran PDF pengajuan ACI.';
+
+      stAciMonitorModalObj.show();
+    }
+
+    async function submitStockTakeAciMonitor(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('stAciPdfInput');
+      const file = fileInput.files[0];
+
+      if (file && file.size > 5 * 1024 * 1024) {
+        alert('Ukuran file PDF maksimal 5 MB.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveStAci');
+      btn.disabled = true;
+      btn.innerText = file ? 'Mengunggah PDF & Menyimpan...' : 'Menyimpan...';
+
+      try {
+        let pdfBase64 = '', pdfFileName = '', pdfMimeType = '';
+        if (file) {
+          pdfBase64 = await readFileAsBase64(file);
+          pdfFileName = file.name;
+          pdfMimeType = file.type || 'application/pdf';
+        }
+
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_stock_take_aci',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            noDokumen: document.getElementById('stAciDocNo').value,
+            statusACI: document.getElementById('stAciStatusSelect').value,
+            noDocACI: document.getElementById('stAciRefInput').value.trim() || '-',
+            pdfBase64,
+            pdfFileName,
+            pdfMimeType
+          })
+        });
+
+        stAciMonitorModalObj.hide();
+        alert('Status monitoring dokumen pengajuan ACI berhasil diperbarui!');
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Gagal memperbarui status ACI.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Simpan Status ACI';
+      }
+    }
+
+    async function deleteStockTakePeriod(noDokumen) {
+      if (!currentUser || currentUser.role !== 'ADMIN') {
+        alert('Akses ditolak: Hanya otoritas ADMIN yang dapat menghapus riwayat Stock Take.');
+        return;
+      }
+      if (!confirm(`Yakin ingin menghapus permanen periode Stock Take "${noDokumen}" beserta rincian unitnya?`)) return;
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'delete_stock_take_period',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            noDokumen: noDokumen
+          })
+        });
+        alert(`Periode Stock Take ${noDokumen} berhasil dihapus.`);
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Gagal menghapus periode Stock Take.');
+      }
+    }
+
+    function downloadStockTakePeriodExcel(periodIndex) {
+      const p = (appState.stockTakePeriods || [])[periodIndex];
+      if (!p) return;
+
+      const summaryRows = [
+        ['BERITA ACARA HASIL STOCK TAKE MHE - SCG BARITO LOGISTICS'],
+        ['No. Dokumen', p.noDokumen],
+        ['Periode', p.periode || p.timestamp],
+        ['Gudang', p.gudang],
+        ['Total Sistem', p.totalSistem],
+        ['Fisik Available', p.totalFisik],
+        ['Selisih / Unavailable', p.selisih],
+        ['Akurasi', p.akurasi],
+        ['Status Pengajuan ACI', p.statusACI],
+        ['No. Referensi ACI', p.noDocACI || '-'],
+        ['PIC', p.pic || '-'],
+        [],
+        ['No', 'ID Code Unit', 'Jenis MHE', 'Status Fisik', 'Kondisi', 'Catatan']
+      ];
+
+      const detailRows = (p.items || []).map((item, i) => [
+        i + 1,
+        item.kode || '-',
+        item.jenisMhe || item.jenis || '-',
+        item.statusFisik || '-',
+        item.kondisi || '-',
+        item.catatan || '-'
+      ]);
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...summaryRows, ...detailRows]), 'Stock_Take');
+      XLSX.writeFile(wb, `${p.noDokumen}_${String(p.gudang || 'WH').replace(/\s+/g, '_')}.xlsx`);
+    }
+
+    function printStockTakePeriod(periodIndex) {
+      const p = (appState.stockTakePeriods || [])[periodIndex];
+      if (!p) return;
+
+      const items = p.items || [];
+      let avail = 0, unavail = 0, good = 0, ng = 0;
+      const byType = {};
+
+      items.forEach(item => {
+        const jenis = item.jenisMhe || item.jenis || 'MHE Unit';
+        const isAvail = item.statusFisik === 'Available';
+        const isGood = isAvail && item.kondisi === 'Good';
+        const isNg = isAvail && item.kondisi === 'Not Good';
+
+        if (!byType[jenis]) byType[jenis] = { jenis, sistem: 0, avail: 0, unavail: 0, good: 0, ng: 0 };
+        byType[jenis].sistem++;
+        if (isAvail) {
+          avail++;
+          byType[jenis].avail++;
+          if (isNg) { ng++; byType[jenis].ng++; }
+          else { good++; byType[jenis].good++; }
+        } else {
+          unavail++;
+          byType[jenis].unavail++;
+        }
+      });
+
+      const total = items.length || p.totalSistem || 0;
+      const availCnt = items.length ? avail : (p.totalFisik || 0);
+      const unavailCnt = items.length ? unavail : (p.selisih || 0);
+      const accLabel = p.akurasi || (total > 0 ? ((availCnt / total) * 100).toFixed(1).replace('.0', '') + '%' : '0%');
+      const typeList = Object.values(byType).sort((a, b) => a.jenis.localeCompare(b.jenis));
+
+      document.getElementById('printModalTitle').innerText = `Cetak Berita Acara — ${p.noDokumen}`;
+      document.getElementById('stPrintMainTitle').innerText = 'BERITA ACARA HASIL STOCK TAKE FISIK MHE';
+      document.getElementById('printSjSection').classList.add('d-none');
+      document.getElementById('printStockTakeSection').classList.remove('d-none');
+
+      document.getElementById('stPrintDocNo').innerText = p.noDokumen;
+      document.getElementById('stPrintWh').innerText = p.gudang || '-';
+      document.getElementById('stPrintType').innerText = `ACI: ${p.statusACI} (${p.noDocACI || '-'})`;
+      document.getElementById('stPrintDate').innerText = p.periode || p.timestamp || '-';
+      document.getElementById('stPrintPic').innerText = `( ${p.pic || '......................'} )`;
+
+      const summaryBox = document.getElementById('stPrintSummaryBox');
+      summaryBox.classList.remove('d-none');
+      document.getElementById('stRecapTotal').innerText = `${total} Unit`;
+      document.getElementById('stRecapAvail').innerText = `${availCnt} Unit`;
+      document.getElementById('stRecapUnavail').innerText = `${unavailCnt} Unit`;
+      document.getElementById('stRecapGood').innerText = `${good} Unit`;
+      document.getElementById('stRecapNg').innerText = `${ng} Unit`;
+      document.getElementById('stRecapAccuracy').innerText = accLabel;
+
+      document.getElementById('stPrintTypeRecapBody').innerHTML = typeList.map(t => {
+        const acc = t.sistem > 0 ? ((t.avail / t.sistem) * 100).toFixed(1).replace('.0', '') : '0';
+        return `
+          <tr>
+            <td class="text-start fw-semibold">${t.jenis}</td>
+            <td>${t.sistem}</td>
+            <td class="fw-bold">${t.avail}</td>
+            <td class="fw-bold">${t.unavail}</td>
+            <td>${t.good}</td>
+            <td>${t.ng}</td>
+            <td class="fw-bold">${acc}%</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="7" class="text-muted">Ringkasan periode tersimpan</td></tr>`;
+
+      document.getElementById('stPrintTypeRecapFoot').innerHTML = `
+        <tr>
+          <td class="text-start">TOTAL KESELURUHAN</td>
+          <td>${total}</td>
+          <td>${availCnt}</td>
+          <td>${unavailCnt}</td>
+          <td>${good}</td>
+          <td>${ng}</td>
+          <td>${accLabel}</td>
+        </tr>
+      `;
+
+      document.getElementById('stPrintConclusionText').innerHTML =
+        `<strong>Dokumen ${p.noDokumen} (${p.gudang}):</strong> Fisik Available <strong>${availCnt} unit</strong>, Selisih Unavailable <strong>${unavailCnt} unit</strong>, Akurasi <strong>${accLabel}</strong>. Status Pengajuan ACI: <strong>${p.statusACI}</strong> (Ref: <strong>${p.noDocACI || '-'}</strong>).`;
+
+      const tbody = document.getElementById('stPrintTableBody');
+      tbody.innerHTML = items.length ? items.map((item, idx) => {
+        const isAv = item.statusFisik === 'Available';
+        const isGd = isAv && item.kondisi === 'Good';
+        const isNotGd = isAv && item.kondisi === 'Not Good';
+        return `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="fw-bold">${item.kode || '-'}</td>
+            <td>${item.jenisMhe || item.jenis || '-'}</td>
+            <td class="text-center fw-bold fs-6">${isAv ? '&#9745;' : '&#9744;'}</td>
+            <td class="text-center fw-bold fs-6">${!isAv ? '&#9745;' : '&#9744;'}</td>
+            <td class="text-center fw-bold fs-6">${isGd ? '&#9745;' : '&#9744;'}</td>
+            <td class="text-center fw-bold fs-6">${isNotGd ? '&#9745;' : '&#9744;'}</td>
+            <td>${item.catatan || '-'}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="8" class="text-center py-3">Rincian unit tidak tersedia pada data lama.</td></tr>';
+
+      const qrContainer = document.getElementById('stPrintQrCode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: `${p.noDokumen}|WH:${p.gudang}|Acc:${accLabel}|ACI:${p.statusACI}`,
+        width: 60,
+        height: 60
+      });
+
+      printModalObj.show();
     }
 
     function openStockTakePrintModal(mode = 'MANUAL') {
@@ -3898,6 +4265,9 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Transaksi_MHE');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.unitInventory), 'Stok_Aktual_Unit');
+      if (appState.stockTakePeriods && appState.stockTakePeriods.length) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.stockTakePeriods), 'Periode_Stock_Take');
+      }
       if (appState.stockTakeLogs && appState.stockTakeLogs.length) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appState.stockTakeLogs), 'Log_Stock_Take');
       }
