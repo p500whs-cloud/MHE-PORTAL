@@ -11,7 +11,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
-    body { background-color: #f1f5f9; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #1e293b; }
+    body { background-color: #f1f5f9; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #1e293b; overflow-x: hidden; }
     .login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
     .login-card { width: 100%; max-width: 400px; border-radius: 16px; border: none; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
     .navbar { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-bottom: 3px solid #f59e0b; }
@@ -41,6 +41,66 @@
     .unit-lookup-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 290px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.15); }
     .row-unavailable { background-color: #fff1f2 !important; }
     .last-acc-box { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #93c5fd; border-radius: 12px; padding: 12px 18px; min-width: 240px; }
+    .table-responsive { -webkit-overflow-scrolling: touch; }
+
+    /* ===================================================================== */
+    /* PENYESUAIAN TAMPILAN KHUSUS HP (MOBILE VIEW <= 767.98px)              */
+    /* ===================================================================== */
+    @media (max-width: 767.98px) {
+      .container-fluid.px-4 {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+      }
+      .py-4 {
+        padding-top: 14px !important;
+        padding-bottom: 24px !important;
+      }
+      .card-box {
+        padding: 14px;
+        border-radius: 10px;
+      }
+      .navbar .navbar-brand span {
+        font-size: 0.95rem;
+      }
+      .navbar .navbar-brand img {
+        height: 28px !important;
+      }
+      .navbar-actions-wrap {
+        width: 100%;
+        justify-content: space-between !important;
+        margin-top: 6px;
+      }
+      .subnav-bar {
+        position: static !important; /* Cegah menutupi layar saat scroll di HP */
+      }
+      .subpage-btn {
+        font-size: 0.8rem;
+        padding: 9px 12px;
+        gap: 6px;
+      }
+      .kpi-card {
+        padding: 12px !important;
+      }
+      .kpi-card h3 {
+        font-size: 1.35rem;
+      }
+      .last-acc-box {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 14px;
+      }
+      .last-acc-box .fs-3 {
+        font-size: 1.4rem !important;
+      }
+      .matrix-table th, .matrix-table td,
+      .table th, .table td {
+        font-size: 0.78rem;
+        white-space: nowrap;
+      }
+      .sj-box {
+        padding: 12px;
+      }
+    }
 
     @media print {
       body { background: #fff !important; margin: 0; padding: 0; }
@@ -123,31 +183,44 @@
   <!-- APLIKASI UTAMA -->
   <div id="appScreen" class="d-none">
     <!-- TOP NAVBAR -->
-    <nav class="navbar navbar-dark shadow-sm no-print py-2.5 sticky-top">
+    <nav class="navbar navbar-dark shadow-sm no-print py-2 sticky-top">
       <div class="container-fluid px-4">
-        <div class="d-flex align-items-center gap-3">
-          <span class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0" style="cursor:pointer;" onclick="navigateSubpage('dashboard')">
-            <img src="logo-scg.png.svg" alt="SCG Barito Logistics" class="bg-white rounded px-2 py-1" style="height: 36px; object-fit: contain;" onerror="this.style.display='none'">
-            <span>MHE CONTROL PORTAL</span>
-          </span>
-          <span class="badge bg-dark border border-secondary text-light d-none d-lg-inline" id="liveClock"></span>
+        <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0" style="cursor:pointer;" onclick="navigateSubpage('dashboard')">
+              <img src="logo-scg.png.svg" alt="SCG Barito Logistics" class="bg-white rounded px-2 py-1" style="height: 36px; object-fit: contain;" onerror="this.style.display='none'">
+              <span>MHE CONTROL PORTAL</span>
+            </span>
+            <span class="badge bg-dark border border-secondary text-light d-none d-lg-inline" id="liveClock"></span>
+          </div>
+
+          <!-- Quick Search Unit (Desktop) -->
+          <div class="position-relative d-none d-md-block" style="width: 280px;">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-warning text-dark border-warning fw-bold"><i class="bi bi-search"></i></span>
+              <input type="text" id="globalUnitSearch" class="form-control border-warning" placeholder="Cari cepat ID Unit (misal: RLP-158)..." onkeyup="handleGlobalUnitSearch()" onfocus="handleGlobalUnitSearch()">
+            </div>
+            <div id="unitSearchResults" class="unit-lookup-dropdown d-none mt-1 p-2"></div>
+          </div>
+
+          <!-- Tombol Aksi -->
+          <div class="d-flex align-items-center gap-1.5 flex-wrap navbar-actions-wrap">
+            <span class="badge bg-secondary py-2 px-2.5 text-truncate" style="max-width: 150px;" id="userBadge"><i class="bi bi-person-circle me-1"></i>User</span>
+            <div class="d-flex align-items-center gap-1.5">
+              <button class="btn btn-outline-light btn-sm" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
+              <button class="btn btn-success btn-sm" id="btnExport" onclick="exportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i><span class="d-none d-sm-inline">Excel</span></button>
+              <button class="btn btn-warning btn-sm fw-bold" onclick="openFormModal('Pengiriman')"><i class="bi bi-plus-lg me-1"></i>Input SJMHE</button>
+              <button class="btn btn-outline-danger btn-sm" onclick="handleLogout()" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
+            </div>
+          </div>
         </div>
 
-        <!-- Quick Search Unit di Navbar -->
-        <div class="position-relative d-none d-md-block" style="width: 300px;">
+        <!-- Quick Search Unit khusus HP -->
+        <div class="position-relative d-block d-md-none w-100 mt-2">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-warning text-dark border-warning fw-bold"><i class="bi bi-search"></i></span>
-            <input type="text" id="globalUnitSearch" class="form-control border-warning" placeholder="Cari cepat ID Unit (misal: RLP-158)..." onkeyup="handleGlobalUnitSearch()" onfocus="handleGlobalUnitSearch()">
+            <input type="text" id="mobileUnitSearch" class="form-control border-warning" placeholder="Cari cepat ID Unit (misal: RLP-158)..." onkeyup="syncAndSearchMobile()" onfocus="syncAndSearchMobile()">
           </div>
-          <div id="unitSearchResults" class="unit-lookup-dropdown d-none mt-1 p-2"></div>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-          <span class="badge bg-secondary py-2 px-3" id="userBadge"><i class="bi bi-person-circle me-1"></i>User</span>
-          <button class="btn btn-outline-light btn-sm" onclick="loadData()" title="Refresh Data"><i class="bi bi-arrow-clockwise"></i></button>
-          <button class="btn btn-success btn-sm" id="btnExport" onclick="exportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
-          <button class="btn btn-warning btn-sm fw-bold" onclick="openFormModal('Pengiriman')"><i class="bi bi-plus-lg me-1"></i>Input SJMHE</button>
-          <button class="btn btn-outline-danger btn-sm" onclick="handleLogout()" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
         </div>
       </div>
     </nav>
@@ -260,12 +333,12 @@
             <h5 class="fw-bold mb-0">Dashboard Informatif & Ringkasan Aset MHE</h5>
             <small class="text-muted">Monitoring distribusi stok real-time, unit in-transit, unit lost, dan status Unit in Repair</small>
           </div>
-          <button class="btn btn-primary btn-sm fw-bold" onclick="openWarehouseSidebar()">
+          <button class="btn btn-primary btn-sm fw-bold w-100 w-md-auto" onclick="openWarehouseSidebar()">
             <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Detail Unit per Gudang
           </button>
         </div>
 
-        <div class="row g-3 mb-4">
+        <div class="row g-2 g-md-3 mb-4">
           <div class="col-6 col-md-4 col-xl-2">
             <div class="card kpi-card p-3 border-start border-primary border-4 h-100">
               <small class="text-muted fw-bold" style="font-size:0.72rem;">TOTAL MASTER MHE</small>
@@ -310,17 +383,17 @@
           </div>
         </div>
 
-        <div class="row g-4 mb-4">
+        <div class="row g-3 g-md-4 mb-4">
           <div class="col-lg-5">
             <div class="card-box h-100">
               <span class="section-title d-block mb-3"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Distribusi Stok Standby per Gudang</span>
-              <canvas id="warehouseChart" height="175"></canvas>
+              <canvas id="warehouseChart" height="190"></canvas>
             </div>
           </div>
           <div class="col-lg-3">
             <div class="card-box h-100">
               <span class="section-title d-block mb-3"><i class="bi bi-pie-chart-fill me-2 text-success"></i>Proporsi Jenis MHE</span>
-              <canvas id="categoryChart" height="175"></canvas>
+              <canvas id="categoryChart" height="190"></canvas>
             </div>
           </div>
           <div class="col-lg-4">
@@ -370,21 +443,21 @@
               <h5 class="fw-bold mb-0"><i class="bi bi-database-fill-gear me-2 text-primary"></i>Database Master MHE</h5>
               <small class="text-muted">Seluruh daftar aset MHE, lokasi gudang terkini, dan status kondisi unit</small>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-              <select id="masterFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
+            <div class="d-flex flex-wrap gap-2 w-100 w-xl-auto">
+              <select id="masterFilterWh" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderMasterPage()">
                 <option value="">Semua Gudang</option>
               </select>
-              <select id="masterFilterType" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
+              <select id="masterFilterType" class="form-select form-select-sm" style="width:auto; flex:1 1 140px;" onchange="renderMasterPage()">
                 <option value="">Semua Jenis MHE</option>
               </select>
-              <select id="masterFilterCond" class="form-select form-select-sm" style="width:auto;" onchange="renderMasterPage()">
+              <select id="masterFilterCond" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderMasterPage()">
                 <option value="">Semua Status / Kondisi</option>
                 <option value="Good">Good</option>
                 <option value="Not Good">Not Good</option>
                 <option value="In Repair">In Repair</option>
                 <option value="Lost">Hilang (Lost)</option>
               </select>
-              <input type="text" id="masterSearch" class="form-control form-control-sm" style="width:200px;" placeholder="Cari ID Code Unit..." onkeyup="renderMasterPage()">
+              <input type="text" id="masterSearch" class="form-control form-control-sm" style="width:auto; flex:1 1 160px;" placeholder="Cari ID Code Unit..." onkeyup="renderMasterPage()">
               <button class="btn btn-outline-success btn-sm" onclick="exportMasterExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export Master</button>
             </div>
           </div>
@@ -444,17 +517,17 @@
               <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Update Condition Unit MHE (Good / Not Good)</h5>
               <small class="text-muted">Jika status unit <strong>Not Good</strong>, akan muncul tombol <strong>Repair</strong> untuk memasukkannya ke daftar Unit in Repair.</small>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-              <select id="condFilterWh" class="form-select form-select-sm" style="width:auto;" onchange="renderConditionPage()">
+            <div class="d-flex flex-wrap gap-2 w-100 w-xl-auto">
+              <select id="condFilterWh" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderConditionPage()">
                 <option value="">Semua Gudang</option>
               </select>
-              <select id="condFilterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderConditionPage()">
+              <select id="condFilterStatus" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderConditionPage()">
                 <option value="">Semua Status</option>
                 <option value="Good">Good</option>
                 <option value="Not Good">Not Good</option>
                 <option value="In Repair">In Repair</option>
               </select>
-              <input type="text" id="condSearch" class="form-control form-control-sm" style="width:210px;" placeholder="Cari ID Code / Jenis..." onkeyup="renderConditionPage()">
+              <input type="text" id="condSearch" class="form-control form-control-sm" style="width:auto; flex:1 1 160px;" placeholder="Cari ID Code / Jenis..." onkeyup="renderConditionPage()">
             </div>
           </div>
 
@@ -483,25 +556,25 @@
       <section id="subpage-transfer" class="subpage-section d-none">
         <div class="row g-3 mb-4">
           <div class="col-md-6">
-            <div class="card-box border-start border-warning border-4 d-flex justify-content-between align-items-center">
+            <div class="card-box border-start border-warning border-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
                 <span class="badge badge-kirim mb-1">OUTBOUND / PENGIRIMAN</span>
                 <h5 class="fw-bold mb-1">Transaksi Pengiriman MHE</h5>
                 <small class="text-muted">Buat SJMHE pengiriman baru & cetak Surat Jalan multi-jenis MHE</small>
               </div>
-              <button class="btn btn-warning fw-bold" onclick="openFormModal('Pengiriman')">
+              <button class="btn btn-warning fw-bold w-100 w-sm-auto" onclick="openFormModal('Pengiriman')">
                 <i class="bi bi-truck me-1"></i>+ Pengiriman
               </button>
             </div>
           </div>
           <div class="col-md-6">
-            <div class="card-box border-start border-success border-4 d-flex justify-content-between align-items-center">
+            <div class="card-box border-start border-success border-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
                 <span class="badge badge-terima mb-1">INBOUND / PENERIMAAN</span>
                 <h5 class="fw-bold mb-1">Transaksi Penerimaan MHE</h5>
                 <small class="text-muted">Konfirmasi penerimaan unit (selisih unit otomatis berstatus Lost)</small>
               </div>
-              <button class="btn btn-success fw-bold" onclick="openFormModal('Penerimaan')">
+              <button class="btn btn-success fw-bold w-100 w-sm-auto" onclick="openFormModal('Penerimaan')">
                 <i class="bi bi-box-arrow-in-down me-1"></i>+ Penerimaan
               </button>
             </div>
@@ -555,22 +628,22 @@
         <div class="card-box">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman, Penerimaan & Lost SJMHE</span>
-            <div class="d-flex flex-wrap gap-2">
-              <select id="filterStatus" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
+            <div class="d-flex flex-wrap gap-2 w-100 w-xl-auto">
+              <select id="filterStatus" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderTransactions()">
                 <option value="">Semua Transaksi</option>
                 <option value="Pengiriman">Transaksi Pengiriman</option>
                 <option value="Penerimaan">Transaksi Penerimaan</option>
                 <option value="Lost">Status Hilang (Lost)</option>
               </select>
-              <select id="filterWarehouse" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
+              <select id="filterWarehouse" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderTransactions()">
                 <option value="">Semua Gudang</option>
               </select>
-              <select id="filterPdf" class="form-select form-select-sm" style="width:auto;" onchange="renderTransactions()">
+              <select id="filterPdf" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderTransactions()">
                 <option value="">Semua Dokumen</option>
                 <option value="HAS_PDF">Sudah Upload PDF</option>
                 <option value="NO_PDF">Belum Upload PDF</option>
               </select>
-              <input type="text" id="searchInput" class="form-control form-control-sm" style="width:210px;" placeholder="Cari No SJMHE / Unit / PIC..." onkeyup="renderTransactions()">
+              <input type="text" id="searchInput" class="form-control form-control-sm" style="width:auto; flex:1 1 170px;" placeholder="Cari No SJMHE / Unit / PIC..." onkeyup="renderTransactions()">
             </div>
           </div>
           <div class="table-responsive">
@@ -613,7 +686,7 @@
           </div>
 
           <div class="card-box mb-4 border-start border-warning border-4" id="adjAddCard">
-            <div class="mb-3 d-flex justify-content-between align-items-center">
+            <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
                 <span class="section-title" id="adjFormTitle"><i class="bi bi-plus-circle-fill me-2 text-warning"></i>Input Adjustment Penambahan Unit Baru</span>
                 <p class="text-muted small mb-0" id="adjFormSubtitle">Tambahkan unit MHE baru ke master gudang dan klik <strong>Posting</strong> untuk langsung menyimpannya ke database.</p>
@@ -666,11 +739,11 @@
           <div class="card-box mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
               <span class="section-title"><i class="bi bi-database-gear me-2 text-primary"></i>Revisi ID Code & Data Unit Master</span>
-              <div class="d-flex gap-2">
-                <select id="adjFilterGudang" class="form-select form-select-sm" onchange="renderAdjustmentTable()">
+              <div class="d-flex flex-wrap gap-2 w-100 w-md-auto">
+                <select id="adjFilterGudang" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderAdjustmentTable()">
                   <option value="">Semua Gudang</option>
                 </select>
-                <input type="text" id="adjSearchInput" class="form-control form-control-sm" placeholder="Cari ID Code / Nama MHE..." onkeyup="renderAdjustmentTable()">
+                <input type="text" id="adjSearchInput" class="form-control form-control-sm" style="width:auto; flex:1 1 160px;" placeholder="Cari ID Code / Nama MHE..." onkeyup="renderAdjustmentTable()">
               </div>
             </div>
             <div class="table-responsive" style="max-height: 400px;">
@@ -728,14 +801,14 @@
               <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check-fill me-2 text-info"></i>Form Stock Take Unit MHE (Real-Time & Manual Print)</h5>
               <small class="text-muted">Pilih <strong>Gudang</strong> dan <strong>Jenis MHE</strong> untuk memunculkan daftar unit, cetak formulir fisik manual, atau cetak Berita Acara hasil stock take aktual.</small>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-              <button class="btn btn-outline-dark btn-sm fw-bold" onclick="openStockTakePrintModal('MANUAL')">
+            <div class="d-flex flex-wrap gap-2 w-100 w-xl-auto">
+              <button class="btn btn-outline-dark btn-sm fw-bold" style="flex:1 1 auto;" onclick="openStockTakePrintModal('MANUAL')">
                 <i class="bi bi-printer me-1"></i>Print Form Manual
               </button>
-              <button class="btn btn-success btn-sm fw-bold" onclick="openStockTakePrintModal('HASIL')">
+              <button class="btn btn-success btn-sm fw-bold" style="flex:1 1 auto;" onclick="openStockTakePrintModal('HASIL')">
                 <i class="bi bi-file-earmark-check-fill me-1"></i>Print Hasil Stock Take
               </button>
-              <button class="btn btn-primary btn-sm fw-bold" id="btnSubmitStockTake" onclick="submitStockTakeBatch()">
+              <button class="btn btn-primary btn-sm fw-bold" style="flex:1 1 auto;" id="btnSubmitStockTake" onclick="submitStockTakeBatch()">
                 <i class="bi bi-cloud-check me-1"></i>Simpan Hasil Stock Take
               </button>
             </div>
@@ -786,7 +859,7 @@
           </div>
 
           <div class="mt-3 bg-white p-3 rounded border">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
               <span class="fw-bold small text-uppercase text-primary">
                 <i class="bi bi-pie-chart-fill me-1"></i>Summary Hasil Stock Take per Jenis MHE
               </span>
@@ -815,11 +888,11 @@
         <div class="card-box mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <span class="section-title"><i class="bi bi-list-check me-2 text-primary"></i>Daftar Pengecekan Fisik Unit MHE</span>
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm btn-outline-success" onclick="markAllStockTake('Available')">
+            <div class="d-flex flex-wrap gap-2 w-100 w-md-auto">
+              <button class="btn btn-sm btn-outline-success" style="flex:1 1 auto;" onclick="markAllStockTake('Available')">
                 <i class="bi bi-check-all me-1"></i>Ceklis Semua Available (✓)
               </button>
-              <button class="btn btn-sm btn-outline-secondary" onclick="resetStockTakeDraft()">
+              <button class="btn btn-sm btn-outline-secondary" style="flex:1 1 auto;" onclick="resetStockTakeDraft()">
                 <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Pilihan
               </button>
             </div>
@@ -843,7 +916,7 @@
           </div>
         </div>
 
-        <!-- RIWAYAT STOCK TAKE TERSIMPAN (KHUSUS STOCK TAKE YANG SUDAH DILAKUKAN & DISIMPAN, REVISI & HAPUS) -->
+        <!-- RIWAYAT STOCK TAKE TERSIMPAN -->
         <div class="card-box">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 border-bottom gap-3">
             <div>
@@ -918,17 +991,17 @@
               <span class="section-title"><i class="bi bi-card-checklist me-2 text-primary"></i>Daftar Unit MHE Wajib ACI</span>
               <p class="text-muted small mb-0">Centang beberapa unit untuk mengajukan <strong>1 PDF multi-unit</strong> sekaligus, atau klik <strong>Update ACI</strong> pada unit tertentu.</p>
             </div>
-            <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="d-flex flex-wrap gap-2 align-items-center w-100 w-xl-auto">
               <button type="button" class="btn btn-sm btn-success fw-bold" id="btnBatchReqFromRequired" onclick="openBatchAciFromSelection('REQUIRED')" disabled>
                 <i class="bi bi-files me-1"></i>Ajukan Batch Terpilih (<span id="selectedReqCount">0</span>)
               </button>
-              <select id="aciFilterNotice" class="form-select form-select-sm" style="width:auto;" onchange="renderInspectionPage()">
+              <select id="aciFilterNotice" class="form-select form-select-sm" style="width:auto; flex:1 1 140px;" onchange="renderInspectionPage()">
                 <option value="">Semua Status ACI</option>
                 <option value="WARNING_7D">Alert 1 Minggu Sebelum Expired (≤ 7 Hari)</option>
                 <option value="EXPIRED">Sudah Expired / Belum Ada ACI</option>
                 <option value="ACTIVE">Aktif (&gt; 7 Hari)</option>
               </select>
-              <input type="text" id="aciSearchUnit" class="form-control form-control-sm" style="width:200px;" placeholder="Cari ID Code / Jenis..." onkeyup="renderInspectionPage()">
+              <input type="text" id="aciSearchUnit" class="form-control form-control-sm" style="width:auto; flex:1 1 160px;" placeholder="Cari ID Code / Jenis..." onkeyup="renderInspectionPage()">
             </div>
           </div>
           <div class="table-responsive">
@@ -1528,7 +1601,7 @@
       }, 1000);
 
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('#globalUnitSearch') && !e.target.closest('#unitSearchResults')) {
+        if (!e.target.closest('#globalUnitSearch') && !e.target.closest('#mobileUnitSearch') && !e.target.closest('#unitSearchResults')) {
           document.getElementById('unitSearchResults').classList.add('d-none');
         }
       });
@@ -1541,6 +1614,13 @@
         authenticateAndLoad(creds.user, creds.pass, true);
       }
     });
+
+    function syncAndSearchMobile() {
+      const mobileInput = document.getElementById('mobileUnitSearch');
+      const desktopInput = document.getElementById('globalUnitSearch');
+      desktopInput.value = mobileInput.value;
+      handleGlobalUnitSearch(mobileInput);
+    }
 
     function normalizeUnitCodeClient(code) {
       return String(code || '').replace(/\s+/g, '').toUpperCase();
@@ -1726,10 +1806,23 @@
     // =========================================================
     // SEARCH UNIT GLOBAL & SIDEBAR GUDANG
     // =========================================================
-    function handleGlobalUnitSearch() {
+    function handleGlobalUnitSearch(anchorEl = null) {
       const q = document.getElementById('globalUnitSearch').value.trim().toLowerCase();
       const box = document.getElementById('unitSearchResults');
       if (!q) { box.classList.add('d-none'); return; }
+
+      if (anchorEl && anchorEl.id === 'mobileUnitSearch') {
+        const rect = anchorEl.getBoundingClientRect();
+        box.style.position = 'fixed';
+        box.style.top = `${rect.bottom + 4}px`;
+        box.style.left = '12px';
+        box.style.right = '12px';
+      } else {
+        box.style.position = 'absolute';
+        box.style.top = '100%';
+        box.style.left = '0';
+        box.style.right = '0';
+      }
 
       const matches = (appState.unitInventory || []).filter(u =>
         u.kode.toLowerCase().includes(q) || u.jenis.toLowerCase().includes(q) || u.currentWarehouse.toLowerCase().includes(q)
@@ -1933,6 +2026,8 @@
         </tr>
       `;
 
+      const isMobile = window.innerWidth < 768;
+
       const ctxWh = document.getElementById('warehouseChart').getContext('2d');
       if (whChartInstance) whChartInstance.destroy();
       whChartInstance = new Chart(ctxWh, {
@@ -1941,7 +2036,15 @@
           labels: whList,
           datasets: [{ label: 'Unit Standby', data: whList.map(w => colTotals[w] || 0), backgroundColor: '#2563eb', borderRadius: 6 }]
         },
-        options: { responsive: true, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: !isMobile,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { font: { size: isMobile ? 9 : 11 } } },
+            y: { ticks: { font: { size: isMobile ? 9 : 11 } } }
+          }
+        }
       });
 
       const ctxCat = document.getElementById('categoryChart').getContext('2d');
@@ -1956,7 +2059,11 @@
             backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#14b8a6', '#8b5cf6', '#f97316']
           }]
         },
-        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: !isMobile,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: isMobile ? 9 : 10 } } } }
+        }
       });
     }
 
