@@ -48,41 +48,35 @@
     /* ===================================================================== */
     @media (max-width: 767.98px) {
       .container-fluid.px-4 {
-        padding-left: 12px !important;
-        padding-right: 12px !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
       }
       .py-4 {
-        padding-top: 14px !important;
-        padding-bottom: 24px !important;
+        padding-top: 10px !important;
+        padding-bottom: 20px !important;
       }
       .card-box {
-        padding: 14px;
-        border-radius: 10px;
+        padding: 12px;
+        border-radius: 9px;
       }
       .navbar .navbar-brand span {
-        font-size: 0.95rem;
+        font-size: 0.92rem;
       }
       .navbar .navbar-brand img {
-        height: 28px !important;
+        height: 26px !important;
       }
       .navbar-actions-wrap {
         width: 100%;
         justify-content: space-between !important;
-        margin-top: 6px;
+        margin-top: 4px;
       }
       .subnav-bar {
-        position: static !important; /* Cegah menutupi layar saat scroll di HP */
+        position: static !important;
       }
       .subpage-btn {
-        font-size: 0.8rem;
-        padding: 9px 12px;
-        gap: 6px;
-      }
-      .kpi-card {
-        padding: 12px !important;
-      }
-      .kpi-card h3 {
-        font-size: 1.35rem;
+        font-size: 0.78rem;
+        padding: 8px 10px;
+        gap: 5px;
       }
       .last-acc-box {
         width: 100%;
@@ -92,13 +86,93 @@
       .last-acc-box .fs-3 {
         font-size: 1.4rem !important;
       }
-      .matrix-table th, .matrix-table td,
       .table th, .table td {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         white-space: nowrap;
       }
       .sj-box {
         padding: 12px;
+      }
+
+      /* --- DASHBOARD SUPER COMPACT & MUDAH DIBACA DI HP --- */
+      #subpage-dashboard h5 {
+        font-size: 0.96rem;
+      }
+      #subpage-dashboard .mb-3,
+      #subpage-dashboard .mb-4 {
+        margin-bottom: 0.6rem !important;
+      }
+      #subpage-dashboard .row.g-2.g-md-3 {
+        --bs-gutter-x: 0.35rem;
+        --bs-gutter-y: 0.35rem;
+      }
+      #subpage-dashboard .row.g-2.g-md-3 > .col-6 {
+        width: 33.333333%;
+        flex: 0 0 auto;
+      }
+      #subpage-dashboard .kpi-card {
+        padding: 7px 8px !important;
+        border-radius: 7px;
+        border-left-width: 3px !important;
+        text-align: center;
+      }
+      #subpage-dashboard .kpi-card small[style*="0.72rem"] {
+        font-size: 0.58rem !important;
+        line-height: 1.15;
+        display: block;
+      }
+      #subpage-dashboard .kpi-card h3 {
+        font-size: 1.1rem !important;
+        margin-top: 2px !important;
+      }
+      #subpage-dashboard .kpi-card small[style*="0.75rem"] {
+        display: none;
+      }
+      #subpage-dashboard .row.g-3.g-md-4 {
+        --bs-gutter-x: 0.5rem;
+        --bs-gutter-y: 0.5rem;
+      }
+      #subpage-dashboard .card-box {
+        padding: 10px 11px !important;
+      }
+      #subpage-dashboard .section-title {
+        font-size: 0.78rem !important;
+        margin-bottom: 0.45rem !important;
+      }
+      #subpage-dashboard .card-box p.small {
+        font-size: 0.7rem !important;
+        margin-bottom: 0.35rem !important;
+      }
+      #warehouseChart {
+        max-height: 130px !important;
+      }
+      #categoryChart {
+        max-height: 145px !important;
+      }
+      #subpage-dashboard .table-responsive[style*="max-height: 225px"] {
+        max-height: 160px !important;
+      }
+      .matrix-table th,
+      .matrix-table td {
+        font-size: 0.7rem !important;
+        padding: 4px 6px !important;
+      }
+      .matrix-table th:first-child,
+      .matrix-table td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background-color: #ffffff;
+        box-shadow: 2px 0 4px rgba(15,23,42,0.06);
+      }
+      .matrix-table thead th:first-child {
+        background-color: #f8fafc;
+        z-index: 3;
+      }
+      .matrix-table tfoot td:first-child {
+        background-color: #212529;
+        color: #ffffff;
+        z-index: 3;
       }
     }
 
