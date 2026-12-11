@@ -43,174 +43,49 @@
     .last-acc-box { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #93c5fd; border-radius: 12px; padding: 12px 18px; min-width: 240px; }
     .table-responsive { -webkit-overflow-scrolling: touch; }
 
-    /* ===================================================================== */
-    /* PENYESUAIAN TAMPILAN KHUSUS HP (MOBILE VIEW <= 767.98px)              */
-    /* ===================================================================== */
     @media (max-width: 767.98px) {
-      .container-fluid.px-4 {
-        padding-left: 10px !important;
-        padding-right: 10px !important;
-      }
-      .py-4 {
-        padding-top: 10px !important;
-        padding-bottom: 20px !important;
-      }
-      .card-box {
-        padding: 12px;
-        border-radius: 9px;
-      }
-      .navbar .navbar-brand span {
-        font-size: 0.92rem;
-      }
-      .navbar .navbar-brand img {
-        height: 26px !important;
-      }
-      .navbar-actions-wrap {
-        width: 100%;
-        justify-content: space-between !important;
-        margin-top: 4px;
-      }
-      .subnav-bar {
-        position: static !important;
-      }
-      .subpage-btn {
-        font-size: 0.78rem;
-        padding: 8px 10px;
-        gap: 5px;
-      }
-      .last-acc-box {
-        width: 100%;
-        min-width: 0;
-        padding: 10px 14px;
-      }
-      .last-acc-box .fs-3 {
-        font-size: 1.4rem !important;
-      }
-      .table th, .table td {
-        font-size: 0.76rem;
-        white-space: nowrap;
-      }
-      .sj-box {
-        padding: 12px;
-      }
-
-      /* --- DASHBOARD SUPER COMPACT & MUDAH DIBACA DI HP --- */
-      #subpage-dashboard h5 {
-        font-size: 0.96rem;
-      }
-      #subpage-dashboard .mb-3,
-      #subpage-dashboard .mb-4 {
-        margin-bottom: 0.6rem !important;
-      }
-      #subpage-dashboard .row.g-2.g-md-3 {
-        --bs-gutter-x: 0.35rem;
-        --bs-gutter-y: 0.35rem;
-      }
-      #subpage-dashboard .row.g-2.g-md-3 > .col-6 {
-        width: 33.333333%;
-        flex: 0 0 auto;
-      }
-      #subpage-dashboard .kpi-card {
-        padding: 7px 8px !important;
-        border-radius: 7px;
-        border-left-width: 3px !important;
-        text-align: center;
-      }
-      #subpage-dashboard .kpi-card small[style*="0.72rem"] {
-        font-size: 0.58rem !important;
-        line-height: 1.15;
-        display: block;
-      }
-      #subpage-dashboard .kpi-card h3 {
-        font-size: 1.1rem !important;
-        margin-top: 2px !important;
-      }
-      #subpage-dashboard .kpi-card small[style*="0.75rem"] {
-        display: none;
-      }
-      #subpage-dashboard .row.g-3.g-md-4 {
-        --bs-gutter-x: 0.5rem;
-        --bs-gutter-y: 0.5rem;
-      }
-      #subpage-dashboard .card-box {
-        padding: 10px 11px !important;
-      }
-      #subpage-dashboard .section-title {
-        font-size: 0.78rem !important;
-        margin-bottom: 0.45rem !important;
-      }
-      #subpage-dashboard .card-box p.small {
-        font-size: 0.7rem !important;
-        margin-bottom: 0.35rem !important;
-      }
-      #warehouseChart {
-        max-height: 130px !important;
-      }
-      #categoryChart {
-        max-height: 145px !important;
-      }
-      #subpage-dashboard .table-responsive[style*="max-height: 225px"] {
-        max-height: 160px !important;
-      }
-      .matrix-table th,
-      .matrix-table td {
-        font-size: 0.7rem !important;
-        padding: 4px 6px !important;
-      }
-      .matrix-table th:first-child,
-      .matrix-table td:first-child {
-        position: sticky;
-        left: 0;
-        z-index: 2;
-        background-color: #ffffff;
-        box-shadow: 2px 0 4px rgba(15,23,42,0.06);
-      }
-      .matrix-table thead th:first-child {
-        background-color: #f8fafc;
-        z-index: 3;
-      }
-      .matrix-table tfoot td:first-child {
-        background-color: #212529;
-        color: #ffffff;
-        z-index: 3;
-      }
+      .container-fluid.px-4 { padding-left: 10px !important; padding-right: 10px !important; }
+      .py-4 { padding-top: 10px !important; padding-bottom: 20px !important; }
+      .card-box { padding: 12px; border-radius: 9px; }
+      .navbar .navbar-brand span { font-size: 0.92rem; }
+      .navbar .navbar-brand img { height: 26px !important; }
+      .navbar-actions-wrap { width: 100%; justify-content: space-between !important; margin-top: 4px; }
+      .subnav-bar { position: static !important; }
+      .subpage-btn { font-size: 0.78rem; padding: 8px 10px; gap: 5px; }
+      .last-acc-box { width: 100%; min-width: 0; padding: 10px 14px; }
+      .last-acc-box .fs-3 { font-size: 1.4rem !important; }
+      .table th, .table td { font-size: 0.76rem; white-space: nowrap; }
+      .sj-box { padding: 12px; }
+      #subpage-dashboard h5 { font-size: 0.96rem; }
+      #subpage-dashboard .mb-3, #subpage-dashboard .mb-4 { margin-bottom: 0.6rem !important; }
+      #subpage-dashboard .row.g-2.g-md-3 { --bs-gutter-x: 0.35rem; --bs-gutter-y: 0.35rem; }
+      #subpage-dashboard .row.g-2.g-md-3 > .col-6 { width: 33.333333%; flex: 0 0 auto; }
+      #subpage-dashboard .kpi-card { padding: 7px 8px !important; border-radius: 7px; border-left-width: 3px !important; text-align: center; }
+      #subpage-dashboard .kpi-card small[style*="0.72rem"] { font-size: 0.58rem !important; line-height: 1.15; display: block; }
+      #subpage-dashboard .kpi-card h3 { font-size: 1.1rem !important; margin-top: 2px !important; }
+      #subpage-dashboard .kpi-card small[style*="0.75rem"] { display: none; }
+      #subpage-dashboard .row.g-3.g-md-4 { --bs-gutter-x: 0.5rem; --bs-gutter-y: 0.5rem; }
+      #subpage-dashboard .card-box { padding: 10px 11px !important; }
+      #subpage-dashboard .section-title { font-size: 0.78rem !important; margin-bottom: 0.45rem !important; }
+      #subpage-dashboard .card-box p.small { font-size: 0.7rem !important; margin-bottom: 0.35rem !important; }
+      #warehouseChart { max-height: 130px !important; }
+      #categoryChart { max-height: 145px !important; }
+      #subpage-dashboard .table-responsive[style*="max-height: 225px"] { max-height: 160px !important; }
+      .matrix-table th, .matrix-table td { font-size: 0.7rem !important; padding: 4px 6px !important; }
+      .matrix-table th:first-child, .matrix-table td:first-child { position: sticky; left: 0; z-index: 2; background-color: #ffffff; box-shadow: 2px 0 4px rgba(15,23,42,0.06); }
+      .matrix-table thead th:first-child { background-color: #f8fafc; z-index: 3; }
+      .matrix-table tfoot td:first-child { background-color: #212529; color: #ffffff; z-index: 3; }
     }
 
     @media print {
       body { background: #fff !important; margin: 0; padding: 0; }
       #loginScreen, #appScreen, .modal-backdrop, .no-print { display: none !important; }
-      #printModal {
-        position: static !important;
-        display: block !important;
-        overflow: visible !important;
-        opacity: 1 !important;
-      }
-      #printModal .modal-dialog {
-        max-width: 100% !important;
-        width: 100% !important;
-        margin: 0 !important;
-        transform: none !important;
-      }
-      #printModal .modal-content {
-        border: none !important;
-        box-shadow: none !important;
-      }
-      #printModal .modal-body {
-        padding: 0 !important;
-        overflow: visible !important;
-      }
-      #printArea {
-        position: static !important;
-        width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        background: #fff !important;
-        overflow: visible !important;
-      }
-      .sj-box {
-        border: 1.5px solid #000 !important;
-        padding: 16px !important;
-      }
+      #printModal { position: static !important; display: block !important; overflow: visible !important; opacity: 1 !important; }
+      #printModal .modal-dialog { max-width: 100% !important; width: 100% !important; margin: 0 !important; transform: none !important; }
+      #printModal .modal-content { border: none !important; box-shadow: none !important; }
+      #printModal .modal-body { padding: 0 !important; overflow: visible !important; }
+      #printArea { position: static !important; width: 100% !important; padding: 0 !important; margin: 0 !important; background: #fff !important; overflow: visible !important; }
+      .sj-box { border: 1.5px solid #000 !important; padding: 16px !important; }
       .sj-table { page-break-inside: auto; width: 100%; }
       .sj-table thead { display: table-header-group; }
       .sj-table tr { break-inside: avoid; page-break-inside: avoid; }
@@ -998,7 +873,6 @@
               <small class="text-muted">Daftar dokumen stock take yang sudah dilakukan dan disimpan beserta cetak Print / Excel, revisi, dan hapus dokumen.</small>
             </div>
 
-            <!-- Kotak Informasi Akurasi Stock Take Terakhir -->
             <div class="last-acc-box d-flex align-items-center justify-content-between gap-3">
               <div>
                 <div class="fw-bold text-primary text-uppercase" style="font-size:0.7rem; letter-spacing:0.5px;">
@@ -1036,6 +910,38 @@
       <!-- SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION (ACI MONITORING)        -->
       <!-- =================================================================== -->
       <section id="subpage-inspection" class="subpage-section d-none">
+
+        <!-- 1. BAGIAN PALING ATAS: OUTPUT LIST MHE UPDATE YANG DIAJUKAN -->
+        <div class="card-box mb-4 border-start border-success border-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+              <span class="section-title text-success">
+                <i class="bi bi-send-check-fill me-2"></i>Output List MHE Update yang Diajukan
+              </span>
+              <p class="text-muted small mb-0">
+                Saat berstatus <strong>Permintaan di Proses</strong>, Anda dapat klik <strong>Edit / Ganti PDF</strong>, <strong>Cancel</strong>, atau <strong>Done Update</strong> setelah ACI selesai.
+              </p>
+            </div>
+            <span class="badge bg-success-subtle text-success border border-success px-3 py-2" id="aciSubmittedCountBadge">0 Pengajuan</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size:0.87rem;">
+              <thead class="table-light">
+                <tr>
+                  <th>ID Pengajuan</th>
+                  <th>Jenis MHE</th>
+                  <th>ID Code</th>
+                  <th>Tanggal ACI Update</th>
+                  <th class="text-center">Dokumen PDF</th>
+                  <th class="text-center">Status & Konfirmasi</th>
+                </tr>
+              </thead>
+              <tbody id="aciSubmittedListBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ALERT BANNER ACI -->
         <div id="aciAlertBanner" class="alert alert-warning border-warning border-2 d-none mb-4">
           <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
@@ -1048,6 +954,7 @@
           </div>
         </div>
 
+        <!-- OPSI KEWAJIBAN ACI PER JENIS MHE -->
         <div class="card-box mb-4 border-start border-primary border-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
             <div>
@@ -1059,7 +966,8 @@
           <div id="aciTypeRuleContainer" class="d-flex flex-wrap gap-2 mt-3"></div>
         </div>
 
-        <div class="card-box mb-4">
+        <!-- DAFTAR UNIT MHE WAJIB ACI -->
+        <div class="card-box">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
               <span class="section-title"><i class="bi bi-card-checklist me-2 text-primary"></i>Daftar Unit MHE Wajib ACI</span>
@@ -1100,66 +1008,6 @@
           </div>
         </div>
 
-        <div class="card-box mb-4 border-danger border-2" style="background-color:#fffafa;">
-          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-            <div>
-              <span class="section-title text-danger">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>List MHE Perlu Pengajuan Inspeksi & ACI Update
-              </span>
-              <p class="text-muted small mb-0">Daftar unit yang sudah expired atau memasuki <strong>alert 1 minggu sebelum expired</strong> untuk diajukan dalam 1 dokumen PDF (satuan atau batch).</p>
-            </div>
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-              <button type="button" class="btn btn-sm btn-danger fw-bold" id="btnBatchReqFromAlert" onclick="openBatchAciFromSelection('ALERT')" disabled>
-                <i class="bi bi-file-earmark-pdf-fill me-1"></i>Ajukan Terpilih 1 PDF (<span id="selectedAlertCount">0</span>)
-              </button>
-              <span class="badge bg-danger px-3 py-2" id="aciNeedReqBadge">0 Unit Perlu Pengajuan</span>
-            </div>
-          </div>
-          <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.86rem;">
-              <thead class="table-danger">
-                <tr>
-                  <th width="38" class="text-center">
-                    <input type="checkbox" class="form-check-input" id="checkAllAlert" onchange="toggleSelectAllAci('ALERT', this.checked)">
-                  </th>
-                  <th>Jenis MHE</th>
-                  <th>ID Code</th>
-                  <th>Tanggal Expired / Notice</th>
-                  <th>Keterangan Alert</th>
-                  <th class="text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="aciNeedRequestBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card-box border-start border-success border-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-            <div>
-              <span class="section-title text-success">
-                <i class="bi bi-send-check-fill me-2"></i>Output List MHE Update yang Diajukan
-              </span>
-              <p class="text-muted small mb-0">Saat berstatus <strong>Permintaan di Proses</strong>, Anda dapat klik <strong>Edit / Ganti PDF</strong> untuk mengubah data/mengganti dokumen PDF, atau <strong>Done Update</strong> setelah ACI selesai.</p>
-            </div>
-            <span class="badge bg-success-subtle text-success border border-success px-3 py-2" id="aciSubmittedCountBadge">0 Pengajuan</span>
-          </div>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle" style="font-size:0.87rem;">
-              <thead class="table-light">
-                <tr>
-                  <th>ID Pengajuan</th>
-                  <th>Jenis MHE</th>
-                  <th>ID Code</th>
-                  <th>Tanggal ACI Update</th>
-                  <th class="text-center">Dokumen PDF</th>
-                  <th class="text-center">Status & Konfirmasi</th>
-                </tr>
-              </thead>
-              <tbody id="aciSubmittedListBody"></tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
     </div>
@@ -3937,7 +3785,7 @@
     }
 
     // =========================================================
-    // SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION (ACI MULTI-UNIT & EDIT)
+    // SUB-HALAMAN 7: TOOLS & EQUIPMENT INSPECTION (ACI MULTI-UNIT, CANCEL & EDIT)
     // =========================================================
     function renderInspectionPage() {
       const mheTypes = appState.mheTypes || [];
@@ -4019,41 +3867,6 @@
         }).join('');
       }
 
-      document.getElementById('aciNeedReqBadge').innerText = `${needReqList.length} Unit Perlu Pengajuan`;
-      const needTbody = document.getElementById('aciNeedRequestBody');
-      if (!needReqList.length) {
-        needTbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-success"><i class="bi bi-check-circle me-1"></i>Tidak ada unit yang expired atau memasuki alert 1 minggu sebelum expired.</td></tr>';
-      } else {
-        needTbody.innerHTML = needReqList.map(u => {
-          const isWarn = u.aciAlertStatus === 'WARNING_7D';
-          const ket = isWarn
-            ? `Alert 1 minggu sebelum expired (sisa ${u.daysRemaining} hari lagi)`
-            : 'Tanggal ACI sudah expired / belum terdata';
-
-          const normK = normalizeUnitCodeClient(u.kode);
-          const isChecked = selectedAciAlertSet.has(normK);
-
-          const actionBtn = u.isInProcess
-            ? `<span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-hourglass-split me-1"></i>Sedang Diajukan</span>`
-            : `<button type="button" class="btn btn-sm btn-danger fw-bold" onclick="openAciModalSingle('${u.kode}', '${u.jenis.replace(/'/g, "\\'")}', '${u.expiredDate || '-'}')">
-                 <i class="bi bi-file-earmark-arrow-up me-1"></i>Permintaan ACI Update
-               </button>`;
-
-          return `
-            <tr class="${isWarn ? 'row-warn-7d' : 'row-lost'}">
-              <td class="text-center">
-                <input type="checkbox" class="form-check-input" ${isChecked ? 'checked' : ''} ${u.isInProcess ? 'disabled' : ''} onchange="toggleSelectAciUnit('ALERT', '${u.kode}', this.checked)">
-              </td>
-              <td class="fw-semibold">${u.jenis}</td>
-              <td class="fw-bold text-primary">${u.kode}</td>
-              <td class="fw-bold text-danger">${u.expiredDate || '-'}</td>
-              <td>${ket}</td>
-              <td class="text-center">${actionBtn}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
       updateAciBatchButtons();
 
       document.getElementById('aciSubmittedCountBadge').innerText = `${submittedList.length} Pengajuan`;
@@ -4069,12 +3882,22 @@
           let statusActionHtml = '';
           if (req.status === 'Permintaan di Proses') {
             statusActionHtml = `
-              <button type="button" class="btn btn-sm btn-outline-primary fw-bold me-1" onclick='openEditAciModal(${JSON.stringify(req)})' title="Ubah data pengajuan atau ganti file PDF">
-                <i class="bi bi-pencil-square me-1"></i>Edit / Ganti PDF
-              </button>
-              <button type="button" class="btn btn-sm btn-success fw-bold" onclick="confirmDoneAciUpdate('${req.id}', '${req.kode.replace(/'/g, "\\'")}', '${req.tanggalAciUpdate}')">
-                <i class="bi bi-check2-circle me-1"></i>Done Update
-              </button>
+              <div class="d-inline-flex gap-1 flex-wrap justify-content-center">
+                <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick='openEditAciModal(${JSON.stringify(req)})' title="Ubah data pengajuan atau ganti file PDF">
+                  <i class="bi bi-pencil-square me-1"></i>Edit / Ganti PDF
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="confirmCancelAciRequest('${req.id}', '${req.kode.replace(/'/g, "\\'")}')" title="Batalkan pengajuan ACI ini">
+                  <i class="bi bi-x-circle me-1"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-sm btn-success fw-bold" onclick="confirmDoneAciUpdate('${req.id}', '${req.kode.replace(/'/g, "\\'")}', '${req.tanggalAciUpdate}')">
+                  <i class="bi bi-check2-circle me-1"></i>Done Update
+                </button>
+              </div>
+            `;
+          } else if (req.status === 'Dibatalkan') {
+            statusActionHtml = `
+              <span class="badge bg-secondary px-2 py-1"><i class="bi bi-x-octagon me-1"></i>Dibatalkan</span>
+              <div class="text-muted" style="font-size:0.72rem;">${req.doneTimestamp || ''}</div>
             `;
           } else {
             statusActionHtml = `
@@ -4097,6 +3920,30 @@
             </tr>
           `;
         }).join('');
+      }
+    }
+
+    async function confirmCancelAciRequest(reqId, kode) {
+      if (!confirm(`Yakin ingin membatalkan pengajuan ACI "${reqId}" untuk unit ${kode}?`)) {
+        return;
+      }
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'cancel_aci_request',
+            authUser: currentUser.username,
+            authPass: currentUser.pass,
+            reqId: reqId
+          })
+        });
+        alert(`Pengajuan ACI ${reqId} (${kode}) berhasil dibatalkan.`);
+        setTimeout(loadData, 1400);
+      } catch (err) {
+        alert('Gagal membatalkan pengajuan ACI.');
       }
     }
 
@@ -4130,8 +3977,10 @@
       document.getElementById('selectedReqCount').innerText = reqCnt;
       document.getElementById('btnBatchReqFromRequired').disabled = (reqCnt === 0);
 
-      document.getElementById('selectedAlertCount').innerText = alertCnt;
-      document.getElementById('btnBatchReqFromAlert').disabled = (alertCnt === 0);
+      const alertBtnEl = document.getElementById('selectedAlertCount');
+      const alertBatchBtn = document.getElementById('btnBatchReqFromAlert');
+      if (alertBtnEl) alertBtnEl.innerText = alertCnt;
+      if (alertBatchBtn) alertBatchBtn.disabled = (alertCnt === 0);
     }
 
     function openBatchAciFromSelection(group) {
