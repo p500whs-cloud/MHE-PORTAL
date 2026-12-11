@@ -43,17 +43,6 @@
     .last-acc-box { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #93c5fd; border-radius: 12px; padding: 12px 18px; min-width: 240px; }
     .table-responsive { -webkit-overflow-scrolling: touch; }
 
-    /* Dokumentasi Loading & Unloading Preview */
-    .doc-thumb-btn { position: relative; width: 42px; height: 42px; padding: 0; border: 1.5px solid #cbd5e1; border-radius: 7px; overflow: hidden; background: #f8fafc; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
-    .doc-thumb-btn:hover { transform: scale(1.06); border-color: #2563eb; }
-    .doc-thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
-    .doc-count-tag { position: absolute; bottom: 1px; right: 1px; background: rgba(15, 23, 42, 0.82); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 0 3px; border-radius: 3px; line-height: 1.2; }
-    .form-preview-card { position: relative; width: 72px; height: 72px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #fff; }
-    .form-preview-card img { width: 100%; height: 100%; object-fit: cover; }
-    .form-preview-remove { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; border: none; background: rgba(220, 38, 38, 0.9); color: #fff; font-size: 0.68rem; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-    .gallery-img-frame { border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #f8fafc; }
-    .gallery-img-frame img { width: 100%; max-height: 260px; object-fit: contain; background: #0f172a; }
-
     @media (max-width: 767.98px) {
       .container-fluid.px-4 { padding-left: 10px !important; padding-right: 10px !important; }
       .py-4 { padding-top: 10px !important; padding-bottom: 20px !important; }
@@ -520,7 +509,7 @@
               <div>
                 <span class="badge badge-kirim mb-1">OUTBOUND / PENGIRIMAN</span>
                 <h5 class="fw-bold mb-1">Transaksi Pengiriman MHE</h5>
-                <small class="text-muted">Buat SJMHE pengiriman baru, dokumentasi loading & cetak Surat Jalan</small>
+                <small class="text-muted">Buat SJMHE pengiriman baru & cetak Surat Jalan multi-jenis MHE</small>
               </div>
               <button class="btn btn-warning fw-bold w-100 w-sm-auto" onclick="openFormModal('Pengiriman')">
                 <i class="bi bi-truck me-1"></i>+ Pengiriman
@@ -532,7 +521,7 @@
               <div>
                 <span class="badge badge-terima mb-1">INBOUND / PENERIMAAN</span>
                 <h5 class="fw-bold mb-1">Transaksi Penerimaan MHE</h5>
-                <small class="text-muted">Konfirmasi penerimaan & dokumentasi unloading unit</small>
+                <small class="text-muted">Konfirmasi penerimaan unit (selisih unit otomatis berstatus Lost)</small>
               </div>
               <button class="btn btn-success fw-bold w-100 w-sm-auto" onclick="openFormModal('Penerimaan')">
                 <i class="bi bi-box-arrow-in-down me-1"></i>+ Penerimaan
@@ -587,10 +576,7 @@
 
         <div class="card-box">
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-            <div>
-              <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman, Penerimaan & Lost SJMHE</span>
-              <div class="text-muted small">Klik thumbnail/badge <strong>Loading</strong>, <strong>Unloading</strong>, atau tombol <strong>PDF</strong> untuk melihat preview dokumentasi tiap proses.</div>
-            </div>
+            <span class="section-title"><i class="bi bi-journal-text me-2 text-primary"></i>Riwayat Transaksi Pengiriman, Penerimaan & Lost SJMHE</span>
             <div class="d-flex flex-wrap gap-2 w-100 w-xl-auto">
               <select id="filterStatus" class="form-select form-select-sm" style="width:auto; flex:1 1 130px;" onchange="renderTransactions()">
                 <option value="">Semua Transaksi</option>
@@ -618,7 +604,6 @@
                   <th>Rute Gudang</th>
                   <th>Jenis & ID Code Unit</th>
                   <th>Checker & Waktu</th>
-                  <th class="text-center" style="min-width: 155px;">Dokumentasi Loading & Unloading</th>
                   <th class="text-center">PDF Pengiriman</th>
                   <th class="text-center">PDF Penerimaan</th>
                   <th class="text-center" style="min-width: 155px;">Aksi</th>
@@ -1028,53 +1013,6 @@
     </div>
   </div>
 
-  <!-- MODAL PREVIEW GALERI DOKUMENTASI LOADING & UNLOADING -->
-  <div class="modal fade no-print" id="docPreviewModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header bg-dark text-white">
-          <h5 class="modal-title"><i class="bi bi-images text-warning me-2"></i>Preview Dokumentasi Loading & Unloading</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body bg-light">
-          <div class="card border-0 shadow-sm p-3 mb-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <div>
-                <div class="fw-bold text-primary fs-6" id="docPrevSjmhe">-</div>
-                <div class="small text-muted" id="docPrevMeta">-</div>
-              </div>
-              <div id="docPrevPdfLinks" class="d-flex gap-2 flex-wrap"></div>
-            </div>
-          </div>
-
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="card border-0 shadow-sm p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="fw-bold small text-uppercase text-warning-emphasis"><i class="bi bi-box-arrow-up text-warning me-1"></i>Dokumentasi Loading</span>
-                  <span class="badge badge-kirim" id="docPrevLoadingCount">0 Foto</span>
-                </div>
-                <div id="docPrevLoadingGallery" class="row g-2"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="card border-0 shadow-sm p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="fw-bold small text-uppercase text-success"><i class="bi bi-box-arrow-down text-success me-1"></i>Dokumentasi Unloading</span>
-                  <span class="badge badge-terima" id="docPrevUnloadingCount">0 Foto</span>
-                </div>
-                <div id="docPrevUnloadingGallery" class="row g-2"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL REVISI DOKUMEN STOCK TAKE TERSIMPAN -->
   <div class="modal fade no-print" id="stReviseModal" tabindex="-1">
     <div class="modal-dialog">
@@ -1337,29 +1275,6 @@
                 <input type="text" class="form-control" id="driverInfo" placeholder="Contoh: A 9511 U / Pak Budi">
               </div>
 
-              <!-- DOKUMENTASI FOTO LOADING & UNLOADING -->
-              <div class="col-md-6">
-                <div class="p-3 border rounded bg-light h-100">
-                  <label class="form-label fw-bold small mb-1 text-warning-emphasis">
-                    <i class="bi bi-camera-fill text-warning me-1"></i>Dokumentasi Foto Loading (Bisa > 1 foto)
-                  </label>
-                  <input type="file" class="form-control form-control-sm" id="loadingDocInput" accept="image/*" multiple onchange="handleStagePhotoSelection('LOADING', this.files)">
-                  <div class="form-text small">Foto unit saat proses loading / naik armada.</div>
-                  <div id="loadingPreviewContainer" class="d-flex flex-wrap gap-2 mt-2"></div>
-                </div>
-              </div>
-
-              <div class="col-md-6">
-                <div class="p-3 border rounded bg-light h-100">
-                  <label class="form-label fw-bold small mb-1 text-success">
-                    <i class="bi bi-camera-fill text-success me-1"></i>Dokumentasi Foto Unloading (Bisa > 1 foto)
-                  </label>
-                  <input type="file" class="form-control form-control-sm" id="unloadingDocInput" accept="image/*" multiple onchange="handleStagePhotoSelection('UNLOADING', this.files)">
-                  <div class="form-text small">Foto unit saat proses unloading / turun armada.</div>
-                  <div id="unloadingPreviewContainer" class="d-flex flex-wrap gap-2 mt-2"></div>
-                </div>
-              </div>
-
               <div class="col-12">
                 <div class="p-3 border rounded bg-light">
                   <label class="form-label fw-bold small mb-1" id="pdfUploadLabel">
@@ -1577,7 +1492,6 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwbB0SbHQ7MsTMxqC27O-W2j1smB5OeqNpUQ5wxJqlpVgVCe3kW-i_AwM_PQPej8Ovo/exec';
-    const LOCAL_DOCS_KEY = 'mhe_transfer_docs_v1';
 
     let appState = {
       warehouses: [], mheTypes: [], masterData: [], unitInventory: [], lostUnits: [],
@@ -1588,13 +1502,11 @@
     let currentUser = null;
     let selectedCodes = [];
     let currentEditingTx = null;
-    let loadingDraftPhotos = [];
-    let unloadingDraftPhotos = [];
     let stockTakeDraft = {};
     let selectedAciReqSet = new Set();
     let selectedAciAlertSet = new Set();
     let aciModalUnits = [];
-    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, aciModalObj, stReviseModalObj, docPreviewModalObj, whChartInstance, catChartInstance;
+    let txModalObj, printModalObj, sidebarObj, adjEditModalObj, condModalObj, aciModalObj, stReviseModalObj, whChartInstance, catChartInstance;
 
     document.addEventListener('DOMContentLoaded', () => {
       txModalObj = new bootstrap.Modal(document.getElementById('txModal'));
@@ -1604,7 +1516,6 @@
       condModalObj = new bootstrap.Modal(document.getElementById('condModal'));
       aciModalObj = new bootstrap.Modal(document.getElementById('aciModal'));
       stReviseModalObj = new bootstrap.Modal(document.getElementById('stReviseModal'));
-      docPreviewModalObj = new bootstrap.Modal(document.getElementById('docPreviewModal'));
 
       setInterval(() => {
         const el = document.getElementById('liveClock');
@@ -1635,206 +1546,6 @@
 
     function normalizeUnitCodeClient(code) {
       return String(code || '').replace(/\s+/g, '').toUpperCase();
-    }
-
-    // =========================================================
-    // HELPER DOKUMENTASI LOADING & UNLOADING (SJMHE)
-    // =========================================================
-    function getLocalDocsStore() {
-      try {
-        return JSON.parse(localStorage.getItem(LOCAL_DOCS_KEY) || '{}');
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function saveLocalDocsForSjmhe(noSjmhe, loadingArr, unloadingArr) {
-      if (!noSjmhe) return;
-      try {
-        const store = getLocalDocsStore();
-        store[noSjmhe] = {
-          loading: (loadingArr || []).slice(0, 6),
-          unloading: (unloadingArr || []).slice(0, 6)
-        };
-        localStorage.setItem(LOCAL_DOCS_KEY, JSON.stringify(store));
-      } catch (e) {
-        // Abaikan jika kuota localStorage penuh
-      }
-    }
-
-    function normalizeDocArray(rawList) {
-      if (!rawList) return [];
-      const arr = Array.isArray(rawList) ? rawList : [rawList];
-      return arr.map((item, idx) => {
-        if (typeof item === 'string') {
-          return { name: `Foto_${idx + 1}`, url: item, dataUrl: item };
-        }
-        const dataUrl = item.dataUrl || (item.base64 ? `data:${item.mimeType || 'image/jpeg'};base64,${item.base64}` : '') || item.url || '';
-        return {
-          name: item.name || item.fileName || `Foto_${idx + 1}`,
-          url: item.url || dataUrl,
-          dataUrl: dataUrl,
-          mimeType: item.mimeType || 'image/jpeg',
-          base64: item.base64 || ''
-        };
-      }).filter(d => d.url || d.dataUrl);
-    }
-
-    function getTxStageDocs(tx) {
-      const localStore = getLocalDocsStore();
-      const localEntry = localStore[tx.noSjmhe] || {};
-
-      let loadingDocs = normalizeDocArray(tx.loadingDocs || tx.fotoLoading || tx.loadingPhotos);
-      let unloadingDocs = normalizeDocArray(tx.unloadingDocs || tx.fotoUnloading || tx.unloadingPhotos);
-
-      if (!loadingDocs.length && localEntry.loading) loadingDocs = normalizeDocArray(localEntry.loading);
-      if (!unloadingDocs.length && localEntry.unloading) unloadingDocs = normalizeDocArray(localEntry.unloading);
-
-      return { loadingDocs, unloadingDocs };
-    }
-
-    function compressImageToDataUrl(file, maxWidth = 1024, quality = 0.72) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            let w = img.width;
-            let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
-            }
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            const outDataUrl = canvas.toDataURL('image/jpeg', quality);
-            resolve({
-              name: (file.name || 'dokumentasi').replace(/\.[^.]+$/, '') + '.jpg',
-              mimeType: 'image/jpeg',
-              dataUrl: outDataUrl,
-              url: outDataUrl,
-              base64: outDataUrl.split(',')[1] || ''
-            });
-          };
-          img.onerror = reject;
-          img.src = ev.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handleStagePhotoSelection(stage, fileList) {
-      if (!fileList || !fileList.length) return;
-      const files = Array.from(fileList);
-
-      for (const file of files) {
-        if (!file.type.startsWith('image/')) {
-          alert(`File "${file.name}" bukan format gambar.`);
-          continue;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          alert(`Ukuran foto "${file.name}" melebihi batas 5 MB.`);
-          continue;
-        }
-        try {
-          const compressed = await compressImageToDataUrl(file);
-          if (stage === 'LOADING') loadingDraftPhotos.push(compressed);
-          else unloadingDraftPhotos.push(compressed);
-        } catch (err) {
-          alert(`Gagal memproses foto "${file.name}".`);
-        }
-      }
-
-      if (stage === 'LOADING') document.getElementById('loadingDocInput').value = '';
-      else document.getElementById('unloadingDocInput').value = '';
-
-      renderStagePhotoPreviews();
-    }
-
-    function removeStagePhoto(stage, idx) {
-      if (stage === 'LOADING') loadingDraftPhotos.splice(idx, 1);
-      else unloadingDraftPhotos.splice(idx, 1);
-      renderStagePhotoPreviews();
-    }
-
-    function renderStagePhotoPreviews() {
-      const loadBox = document.getElementById('loadingPreviewContainer');
-      const unloadBox = document.getElementById('unloadingPreviewContainer');
-
-      loadBox.innerHTML = loadingDraftPhotos.length
-        ? loadingDraftPhotos.map((p, i) => `
-            <div class="form-preview-card" title="${p.name}">
-              <img src="${p.dataUrl || p.url}" alt="${p.name}">
-              <button type="button" class="form-preview-remove" onclick="removeStagePhoto('LOADING', ${i})" title="Hapus foto">&times;</button>
-            </div>
-          `).join('')
-        : '<span class="text-muted small">Belum ada foto loading.</span>';
-
-      unloadBox.innerHTML = unloadingDraftPhotos.length
-        ? unloadingDraftPhotos.map((p, i) => `
-            <div class="form-preview-card" title="${p.name}">
-              <img src="${p.dataUrl || p.url}" alt="${p.name}">
-              <button type="button" class="form-preview-remove" onclick="removeStagePhoto('UNLOADING', ${i})" title="Hapus foto">&times;</button>
-            </div>
-          `).join('')
-        : '<span class="text-muted small">Belum ada foto unloading.</span>';
-    }
-
-    function openDocPreviewModal(txIndex) {
-      const tx = (appState.transactions || [])[txIndex];
-      if (!tx) return;
-
-      const { loadingDocs, unloadingDocs } = getTxStageDocs(tx);
-      document.getElementById('docPrevSjmhe').innerText = `${tx.noSjmhe} (${tx.status})`;
-      document.getElementById('docPrevMeta').innerText =
-        `Rute: ${tx.pengirim} → ${tx.penerima} • Unit: ${tx.kodeUnit} • Checker: ${tx.checker} (${tx.timestamp})`;
-
-      const pdfLinks = [];
-      if (tx.pdfKirim) pdfLinks.push(`<a href="${tx.pdfKirim}" target="_blank" class="btn btn-sm btn-danger"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Pengiriman</a>`);
-      if (tx.pdfTerima) pdfLinks.push(`<a href="${tx.pdfTerima}" target="_blank" class="btn btn-sm btn-success"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Penerimaan</a>`);
-      if (!pdfLinks.length && tx.pdfUrl) pdfLinks.push(`<a href="${tx.pdfUrl}" target="_blank" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Dokumen PDF</a>`);
-      document.getElementById('docPrevPdfLinks').innerHTML = pdfLinks.join('');
-
-      document.getElementById('docPrevLoadingCount').innerText = `${loadingDocs.length} Foto`;
-      document.getElementById('docPrevUnloadingCount').innerText = `${unloadingDocs.length} Foto`;
-
-      document.getElementById('docPrevLoadingGallery').innerHTML = loadingDocs.length
-        ? loadingDocs.map((d, idx) => {
-            const src = d.dataUrl || d.url;
-            return `
-              <div class="col-6">
-                <div class="gallery-img-frame p-1">
-                  <a href="${src}" target="_blank" title="Buka ukuran penuh">
-                    <img src="${src}" alt="Loading ${idx + 1}">
-                  </a>
-                  <div class="small text-center text-muted py-1 text-truncate px-1">${d.name || `Loading ${idx + 1}`}</div>
-                </div>
-              </div>
-            `;
-          }).join('')
-        : '<div class="col-12 text-center text-muted small py-4">Tidak ada foto dokumentasi loading.</div>';
-
-      document.getElementById('docPrevUnloadingGallery').innerHTML = unloadingDocs.length
-        ? unloadingDocs.map((d, idx) => {
-            const src = d.dataUrl || d.url;
-            return `
-              <div class="col-6">
-                <div class="gallery-img-frame p-1">
-                  <a href="${src}" target="_blank" title="Buka ukuran penuh">
-                    <img src="${src}" alt="Unloading ${idx + 1}">
-                  </a>
-                  <div class="small text-center text-muted py-1 text-truncate px-1">${d.name || `Unloading ${idx + 1}`}</div>
-                </div>
-              </div>
-            `;
-          }).join('')
-        : '<div class="col-12 text-center text-muted small py-4">Tidak ada foto dokumentasi unloading.</div>';
-
-      docPreviewModalObj.show();
     }
 
     function navigateSubpage(pageKey) {
@@ -2567,8 +2278,7 @@
       const whFilter = document.getElementById('filterWarehouse').value;
       const pdfFilter = document.getElementById('filterPdf').value;
 
-      const indexedTx = (appState.transactions || []).map((tx, origIdx) => ({ tx, origIdx }));
-      const filtered = indexedTx.filter(({ tx }) => {
+      const filtered = appState.transactions.filter(tx => {
         const hasAnyPdf = !!(tx.pdfKirim || tx.pdfTerima || tx.pdfUrl);
         const matchStatus = !statusFilter || tx.status === statusFilter;
         const matchWh = !whFilter || tx.pengirim === whFilter || tx.penerima === whFilter;
@@ -2580,11 +2290,11 @@
 
       const tbody = document.getElementById('txTableBody');
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada data transaksi yang sesuai filter.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Tidak ada data transaksi yang sesuai filter.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = filtered.map(({ tx, origIdx }) => {
+      tbody.innerHTML = filtered.map(tx => {
         const isAdmin = currentUser.role === 'ADMIN';
         const isLostRow = tx.status === 'Lost';
 
@@ -2614,33 +2324,11 @@
         }
 
         const editBtn = isAdmin
-          ? `<button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(tx)})' title="Revisi / Upload PDF & Dokumentasi"><i class="bi bi-pencil-square"></i></button>`
+          ? `<button class="btn btn-sm btn-outline-primary me-1" onclick='openEditModal(${JSON.stringify(tx)})' title="Revisi / Upload PDF"><i class="bi bi-pencil-square"></i></button>`
           : '';
         const deleteBtn = isAdmin
           ? `<button class="btn btn-sm btn-outline-danger" onclick='confirmDeleteTx(${JSON.stringify(tx)})' title="Hapus Transaksi"><i class="bi bi-trash"></i></button>`
           : '';
-
-        const { loadingDocs, unloadingDocs } = getTxStageDocs(tx);
-        const renderStageMiniPreview = (docs, label, badgeCls) => {
-          if (!docs.length) {
-            return `<span class="badge bg-light text-muted border" style="font-size:0.68rem;">${label}: -</span>`;
-          }
-          const firstSrc = docs[0].dataUrl || docs[0].url;
-          return `
-            <button type="button" class="doc-thumb-btn" onclick="openDocPreviewModal(${origIdx})" title="Preview ${label} (${docs.length} foto)">
-              <img src="${firstSrc}" alt="${label}">
-              ${docs.length > 1 ? `<span class="doc-count-tag">+${docs.length}</span>` : ''}
-            </button>
-            <div style="font-size:0.65rem; line-height:1.15;" class="mt-0.5"><span class="badge ${badgeCls}" style="font-size:0.62rem;">${label}</span></div>
-          `;
-        };
-
-        const docsCellHtml = `
-          <div class="d-inline-flex align-items-start justify-content-center gap-2">
-            <div class="text-center">${renderStageMiniPreview(loadingDocs, 'Loading', 'badge-kirim')}</div>
-            <div class="text-center">${renderStageMiniPreview(unloadingDocs, 'Unloading', 'badge-terima')}</div>
-          </div>
-        `;
 
         const btnPdfKirim = tx.pdfKirim
           ? `<a href="${tx.pdfKirim}" target="_blank" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Kirim</a>`
@@ -2665,7 +2353,6 @@
             ${missingAlertHtml}
           </td>
           <td><div>${tx.checker}</div><small class="text-muted">${tx.timestamp}</small></td>
-          <td class="text-center">${docsCellHtml}</td>
           <td class="text-center">${btnPdfKirim}</td>
           <td class="text-center">${btnPdfTerima}</td>
           <td class="text-center text-nowrap">
@@ -2834,9 +2521,6 @@
       document.getElementById('currentPdfNotice').innerText = 'Otomatis tersimpan ke Kolom M (PDF Pengiriman) atau Kolom N (PDF Penerimaan).';
       document.getElementById('checker').value = currentUser.nama;
       document.getElementById('modalTitle').innerText = `Input Transaksi ${defaultStatus} MHE`;
-      loadingDraftPhotos = [];
-      unloadingDraftPhotos = [];
-      renderStagePhotoPreviews();
       selectedCodes = [];
       renderSelectedChips();
       generateAutoNumber();
@@ -2856,10 +2540,6 @@
       renderSelectedChips();
       document.getElementById('qty').value = tx.qty;
       document.getElementById('driverInfo').value = tx.driverInfo;
-      const existingDocs = getTxStageDocs(tx);
-      loadingDraftPhotos = [...existingDocs.loadingDocs];
-      unloadingDraftPhotos = [...existingDocs.unloadingDocs];
-      renderStagePhotoPreviews();
       document.getElementById('pdfUploadLabel').innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-success me-1"></i>Upload Dokumen PDF Penerimaan (Maks. 5 MB)`;
       filterAvailableUnits();
     }
@@ -2883,11 +2563,6 @@
       document.getElementById('checker').value = tx.checker;
       document.getElementById('driverInfo').value = tx.driverInfo;
       document.getElementById('keterangan').value = tx.keterangan;
-
-      const existingDocs = getTxStageDocs(tx);
-      loadingDraftPhotos = [...existingDocs.loadingDocs];
-      unloadingDraftPhotos = [...existingDocs.unloadingDocs];
-      renderStagePhotoPreviews();
 
       if (currentUser.role === 'ADMIN') document.getElementById('btnDeleteTxInModal').classList.remove('d-none');
       filterAvailableUnits();
@@ -2929,19 +2604,6 @@
       const grouped = groupUnitsByType(kodeUnitVal, filterJenisVal || 'MHE Unit');
       const allJenisMhe = grouped.map(g => g.jenis).filter(Boolean).join(', ') || filterJenisVal || 'MHE Unit';
 
-      const loadingFiles = loadingDraftPhotos.filter(d => d.base64).map(d => ({
-        name: d.name,
-        mimeType: d.mimeType || 'image/jpeg',
-        base64: d.base64
-      }));
-      const unloadingFiles = unloadingDraftPhotos.filter(d => d.base64).map(d => ({
-        name: d.name,
-        mimeType: d.mimeType || 'image/jpeg',
-        base64: d.base64
-      }));
-
-      saveLocalDocsForSjmhe(document.getElementById('noSjmhe').value.trim(), loadingDraftPhotos, unloadingDraftPhotos);
-
       const payload = {
         authUser: currentUser.username,
         authPass: currentUser.pass,
@@ -2956,8 +2618,6 @@
         checker: document.getElementById('checker').value,
         driverInfo: document.getElementById('driverInfo').value,
         keterangan: document.getElementById('keterangan').value,
-        loadingFiles,
-        unloadingFiles,
         pdfBase64,
         pdfFileName,
         pdfMimeType
